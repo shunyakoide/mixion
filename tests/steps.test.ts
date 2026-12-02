@@ -36,8 +36,8 @@ function parse(html: string): Node {
 }
 
 const all = (n: Node): Node[] => [n, ...n.children.flatMap((c) => (typeof c === 'string' ? [] : all(c)))]
-/** At the narrowest width only unprefixed classes and `max-*` variants apply. */
-const narrowHidden = (cls: string) => /^(max-[^:]+:)?(hidden|invisible)$/.test(cls)
+/** At the narrowest width only unprefixed classes and `max-*` / `@max-*` variants apply. */
+const narrowHidden = (cls: string) => /^(@?max-[^:]+:)?(hidden|invisible)$/.test(cls)
 const displayNone = (n: Node) => 'hidden' in n.attrs || (n.attrs.class ?? '').split(/\s+/).some(narrowHidden)
 const text = (n: Node | string): string => (typeof n === 'string' ? n : n.children.map(text).join(''))
 
@@ -60,7 +60,12 @@ function buttons() {
       description: (b.attrs['aria-describedby'] ?? '')
         .split(' ')
         .filter(Boolean)
-        .map((id) => text(byId.get(id)!))
+        .map((id) => {
+          const hint = byId.get(id)!
+          // Hidden, so browsing past the button does not read the hint a second time.
+          expect(displayNone(hint)).toBe(true)
+          return text(hint)
+        })
         .join(' '),
     }))
 }
