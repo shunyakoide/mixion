@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cornerFromPosition, cornersConsistent, expectedCorner, nudgeCorner } from '../src/domain/scan/cornerGeometry'
+import { cornerFromPosition, cornerKey, cornersConsistent, expectedCorner, nudgeCorner } from '../src/domain/scan/cornerGeometry'
 
 const W = 2480
 const H = 3508
@@ -62,5 +62,24 @@ describe('nudgeCorner', () => {
   it('ignores keys that are not arrows', () => {
     expect(nudgeCorner(p, 'Enter', 4, W, H)).toBeNull()
     expect(nudgeCorner(p, 'a', 4, W, H)).toBeNull()
+  })
+})
+
+describe('cornerKey', () => {
+  const expected = { x: 90, y: 95 }
+  it('places a corner that is not set at the expected point, for Enter, Space or an arrow', () => {
+    for (const key of ['Enter', ' ', 'ArrowRight', 'ArrowUp']) expect(cornerKey(undefined, expected, key, false, 2.5, W, H)).toEqual(expected)
+    expect(cornerKey(undefined, expected, 'ArrowDown', true, 2.5, W, H)).toEqual(expected)
+  })
+  it('moves a set corner one css px per arrow, ten with Shift, in whole scan px', () => {
+    const p = { x: 500, y: 600 }
+    expect(cornerKey(p, expected, 'ArrowRight', false, 2.5, W, H)).toEqual({ x: 503, y: 600 })
+    expect(cornerKey(p, expected, 'ArrowRight', true, 2.5, W, H)).toEqual({ x: 525, y: 600 })
+    // A scan shown larger than its pixels still moves at least one pixel.
+    expect(cornerKey(p, expected, 'ArrowLeft', false, 0.2, W, H)).toEqual({ x: 499, y: 600 })
+  })
+  it('does nothing for other keys, and Enter does not move a set corner', () => {
+    expect(cornerKey(undefined, expected, 'a', false, 2.5, W, H)).toBeNull()
+    expect(cornerKey({ x: 500, y: 600 }, expected, 'Enter', false, 2.5, W, H)).toBeNull()
   })
 })

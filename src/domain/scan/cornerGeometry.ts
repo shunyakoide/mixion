@@ -37,3 +37,13 @@ export function nudgeCorner(p: Point, key: string, step: number, width: number, 
   const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v))
   return { x: clamp(p.x + d.x * step, width - 1), y: clamp(p.y + d.y * step, height - 1) }
 }
+
+/**
+ * What a key does to a corner handle. On a corner that is not set, Enter, Space or an arrow places it at `expected`
+ * (so the first arrow does not start it off by a step); on a set corner an arrow moves it `cssStep` scan px, ten times
+ * that with Shift. Null when the key does nothing.
+ */
+export function cornerKey(current: Point | undefined, expected: Point, key: string, shift: boolean, cssStep: number, width: number, height: number): Point | null {
+  if (!current) return key === 'Enter' || key === ' ' || key in ARROWS ? expected : null
+  return nudgeCorner(current, key, Math.max(1, Math.round((shift ? 10 : 1) * cssStep)), width, height)
+}

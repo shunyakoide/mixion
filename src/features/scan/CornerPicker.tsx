@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { MarkerGlyph } from './MarkerGlyph'
-import { cornerFromPosition, cornersConsistent, expectedCorner, nudgeCorner } from '../../domain/scan/cornerGeometry'
+import { cornerFromPosition, cornerKey, cornersConsistent, expectedCorner } from '../../domain/scan/cornerGeometry'
 import { checkOrientation } from '../../domain/scan/orientation'
 import { useScanStore, type QrNote, type ScanItem } from '../../app/scanStore'
 import { cuttable } from '../../app/mergePrepared'
@@ -73,8 +73,9 @@ export function CornerPicker({ scan, settings, layout }: Props) {
   const [undo, setUndo] = useState<{ corner: Corner; point: Point }[]>([])
   const [grabbing, setGrabbing] = useState(false)
   const dragging = useRef<Corner | null>(null)
-  /** The corner handle with keyboard focus, and whether its position before the first key is already on the undo stack. */
-  const [focused, setFocused] = useState<Corner | null>(null)
+  /** Said after a key places or moves a corner; focusing a handle already reads its name. */
+  const [announce, setAnnounce] = useState('')
+  /** Whether the focused handle's position before its first move is already on the undo stack. */
   const keyUndoSaved = useRef(false)
 
   // Load the scan image.
@@ -273,27 +274,17 @@ export function CornerPicker({ scan, settings, layout }: Props) {
   const handlePoint = (c: Corner): Point => scan.corners[c] ?? expectedCorner(layout.markers[c].center, layout.pageSize, scan.width, scan.height)
   const onHandleKey = (c: Corner, e: KeyboardEvent<HTMLButtonElement>) => {
     if (busy) return
-    const placing = scan.corners[c] === undefined
-    if (placing && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault()
-      const p = handlePoint(c)
-      setCorner(scan.id, c, p)
-      setCursor(p)
-      return
-    }
-    const step = Math.max(1, Math.round((e.shiftKey ? 10 : 1) / scale))
-    const from = handlePoint(c)
-    const moved = nudgeCorner(from, e.key, step, scan.width, scan.height)
-    if (!moved) return
-    // The first arrow on a corner that is not set yet places it on its marker, so it does not start off by one step.
-    const to = placing ? from : moved
+    const from = scan.corners[c]
+    const to = cornerKey(from, handlePoint(c), e.key, e.shiftKey, 1 / scale, scan.width, scan.height)
+    if (!to) return
     e.preventDefault()
-    if (!placing && !keyUndoSaved.current) {
+    if (from && !keyUndoSaved.current) {
       setUndo((u) => [...u.slice(-19), { corner: c, point: from }])
       keyUndoSaved.current = true
     }
     setCorner(scan.id, c, to)
     setCursor(to)
+    setAnnounce(t.scan.cornerHandle(t.scan.corners[c], to))
   }
   const handleLabel = (c: Corner) => t.scan.cornerHandle(t.scan.corners[c], scan.corners[c] ?? null)
 
@@ -445,7 +436,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           style={{ height: cssHeight }}
         />
         {loaded && (
-          <div role="group" aria-label={t.scan.cornerGroup} aria-describedby={`corner-keys-${scan.id}`}>
+          <div role="group" aria-label={t.scan.cornerGroup}>
             {CORNERS.map((c) => {
               const p = handlePoint(c)
               return (
@@ -456,12 +447,11 @@ export function CornerPicker({ scan, settings, layout }: Props) {
                   aria-describedby={`corner-keys-${scan.id}`}
                   onKeyDown={(e) => onHandleKey(c, e)}
                   onFocus={() => {
-                    setFocused(c)
                     keyUndoSaved.current = false
                     setCursor(p)
                   }}
                   onBlur={() => {
-                    setFocused(null)
+                    setAnnounce('')
                     setCursor(null)
                   }}
                   // Keyboard only: the pointer keeps working on the canvas underneath.
@@ -471,7 +461,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
               )
             })}
             <p id={`corner-keys-${scan.id}`} className="sr-only">{t.scan.cornerKeys}</p>
-            <p className="sr-only" aria-live="polite">{focused !== null ? handleLabel(focused) : ''}</p>
+            <p className="sr-only" aria-live="polite">{announce}</p>
           </div>
         )}
         <canvas ref={loupeRef} className="pointer-events-none absolute rounded-xl bg-white shadow-page ring-1 ring-white" style={{ width: LOUPE.size, height: LOUPE.size, ...(cursor ? loupePosition(cursor, scale, cssWidth, cssHeight) : {}) }} hidden={cursor === null} />
