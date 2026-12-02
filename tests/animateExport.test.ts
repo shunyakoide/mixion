@@ -84,6 +84,9 @@ describe('exportVideo', () => {
     const encode = pending.gif.shift()!
     useAnimateStore.getState().cancelExport()
     expect(encode.options.signal?.aborted).toBe(true)
+    // A late progress report from the stopped encoder changes nothing.
+    encode.options.onProgress?.(5, 8)
+    expect(useAnimateStore.getState().exporting).toEqual({ kind: 'gif', done: 0, total: 8 })
     await done
     const s = useAnimateStore.getState()
     expect(s.exporting).toBeNull()
@@ -125,6 +128,28 @@ describe('exportVideo', () => {
     expect(s.exportNote).toBeNull()
     expect(s.exportError).toBeNull()
     expect(s.exporting).toBeNull()
+  })
+
+  it('lets a new export start after leaving during a save dialog, and the old dialog does not touch it', async () => {
+    const first = useAnimateStore.getState().exportVideo('mp4', job())
+    await until('mp4')
+    pending.mp4.shift()!.resolve(mp4Result(10))
+    await until('saves')
+    const oldSave = pending.saves.shift()!
+    useAnimateStore.getState().leaveExport()
+    const second = useAnimateStore.getState().exportVideo('gif', job())
+    await until('gif')
+    oldSave.resolve('saved')
+    await first
+    expect(useAnimateStore.getState().exporting).toEqual({ kind: 'gif', done: 0, total: 8 })
+    // Still one at a time: the new run holds the job.
+    await useAnimateStore.getState().exportVideo('mp4', job())
+    expect(pending.mp4).toHaveLength(0)
+    pending.gif.shift()!.resolve(new Blob(['gif']))
+    await until('saves')
+    pending.saves.shift()!.resolve('saved')
+    await second
+    expect(useAnimateStore.getState().exported).toEqual({ mp4: null, gif: 'mixion-test-8fps.gif' })
   })
 
   it('ignores a second click while one runs', async () => {

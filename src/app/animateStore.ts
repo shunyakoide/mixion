@@ -215,24 +215,22 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
       if (!signal.aborted) set({ exporting: { kind, done, total } })
     }
     try {
+      let blob: Blob
       let note: ExportNote
       if (kind === 'mp4') {
         const audioFrom = withAudio ? (get().original?.file ?? null) : null
         const r = await encodeMp4({ frames, fps: settings.fps, width: dims.width, height: dims.height, bitrate, audioFrom, onProgress, signal })
-        throwIfAborted(signal)
-        const saved = await saveBlob(r.blob, name, 'video/mp4')
-        // Cancelled or started over during the dialog: nothing to record the save against.
-        throwIfAborted(signal)
-        if (saved === 'cancelled') return
-        note = { kind, bytes: r.blob.size, audioCopied: r.audioCopied, audioNote: r.audioNote }
+        blob = r.blob
+        note = { kind, bytes: blob.size, audioCopied: r.audioCopied, audioNote: r.audioNote }
       } else {
-        const blob = await encodeGif({ frames, fps: settings.fps, width: gifWidth, onProgress, signal })
-        throwIfAborted(signal)
-        const saved = await saveBlob(blob, name, 'image/gif')
-        throwIfAborted(signal)
-        if (saved === 'cancelled') return
+        blob = await encodeGif({ frames, fps: settings.fps, width: gifWidth, onProgress, signal })
         note = { kind, bytes: blob.size }
       }
+      throwIfAborted(signal)
+      const saved = await saveBlob(blob, name, kind === 'mp4' ? 'video/mp4' : 'image/gif')
+      // Cancelled or started over during the dialog: nothing to record the save against.
+      throwIfAborted(signal)
+      if (saved === 'cancelled') return
       set((s) => ({ exported: { ...s.exported, [kind]: name }, exportNote: note }))
     } catch (e) {
       // A cancelled export is not a failure.
