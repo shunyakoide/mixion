@@ -1,4 +1,4 @@
-import { memo, useMemo, type KeyboardEvent } from 'react'
+import { memo, useMemo, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import type { ResolvedFrames } from '../../app/animateStore'
 import { frameLabel } from '../../domain/frameMap'
 import type { ProjectSettings } from '../../domain/settings'
@@ -39,18 +39,18 @@ interface ThumbProps {
   source: Source
   sourceName: string
   current: boolean
+  tabbable: boolean
   onSelect: (index: number) => void
 }
 
 // Memoised so a tick of the player re-renders the two thumbnails whose ring changed, not all of them.
-const Thumb = memo(function Thumb({ index, url, label, source, sourceName, current, onSelect }: ThumbProps) {
+const Thumb = memo(function Thumb({ index, url, label, source, sourceName, current, tabbable, onSelect }: ThumbProps) {
   return (
     <li>
       <button
         type="button"
         data-index={index}
-        // Roving tabindex: the strip is one Tab stop, on the current frame; arrows move inside it.
-        tabIndex={current ? 0 : -1}
+        tabIndex={tabbable ? 0 : -1}
         onClick={() => onSelect(index)}
         aria-label={`${label} (${sourceName})`}
         aria-current={current ? 'true' : undefined}
@@ -67,6 +67,9 @@ const Thumb = memo(function Thumb({ index, url, label, source, sourceName, curre
 export function FrameStrip({ settings, resolved, current, onSelect }: Props) {
   const urls = useThumbnails(resolved?.frames ?? null)
   const t = useT()
+  // Roving tabindex: the strip is one Tab stop, on the frame focused last; arrows move inside it.
+  // Not the player's frame: that moves while playing, and Tab would then step from frame to frame.
+  const [active, setActive] = useState(0)
   const counts = useMemo(() => {
     const c: Partial<Record<Source, number>> = {}
     for (const s of resolved?.sources ?? []) c[s] = (c[s] ?? 0) + 1
@@ -75,8 +78,14 @@ export function FrameStrip({ settings, resolved, current, onSelect }: Props) {
   if (!resolved) return null
 
   const count = resolved.frames.length
+  const tabStop = Math.min(active, count - 1)
+  const indexOf = (e: { target: EventTarget }) => Number((e.target as HTMLElement).dataset.index)
+  const onFocus = (e: FocusEvent<HTMLOListElement>) => {
+    const i = indexOf(e)
+    if (!Number.isNaN(i)) setActive(i)
+  }
   const onKeyDown = (e: KeyboardEvent<HTMLOListElement>) => {
-    const from = Number((e.target as HTMLElement).dataset.index)
+    const from = indexOf(e)
     if (Number.isNaN(from)) return
     const to = frameForKey(e.key, from, count)
     if (to === null) return
@@ -93,7 +102,7 @@ export function FrameStrip({ settings, resolved, current, onSelect }: Props) {
         {counts.original ? <Legend swatch="bg-white shadow-[inset_0_0_0_2px_#c98a2b]">{t.animate.fromOriginal(counts.original)}</Legend> : null}
         {(counts.hold ?? 0) + (counts.blank ?? 0) > 0 ? <Legend swatch="bg-white shadow-[inset_0_0_0_2px_#dcdcd8]">{t.animate.held((counts.hold ?? 0) + (counts.blank ?? 0))}</Legend> : null}
       </div>
-      <ol onKeyDown={onKeyDown} className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
+      <ol onFocus={onFocus} onKeyDown={onKeyDown} className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
         {resolved.frames.map((_, i) => (
           <Thumb
             key={i}
@@ -103,6 +112,7 @@ export function FrameStrip({ settings, resolved, current, onSelect }: Props) {
             source={resolved.sources[i]}
             sourceName={t.animate.source[resolved.sources[i]]}
             current={i === current}
+            tabbable={i === tabStop}
             onSelect={onSelect}
           />
         ))}
