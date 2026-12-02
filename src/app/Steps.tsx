@@ -4,7 +4,7 @@ import { useAppStore } from './store'
 import { useStepProgress } from './useStepProgress'
 import { useT } from '../i18n'
 
-/** Header stepper: a numbered badge per step, the current one underlined across the header's full height. On phones the labels give way to the badges. */
+/** Header stepper: a numbered badge per step, the current one underlined across the header's full height. On phones the labels give way to the badges but stay in each button's name. */
 export function Steps() {
   const setStep = useAppStore((s) => s.setStep)
   const { steps, current } = useStepProgress()
@@ -24,6 +24,7 @@ export function Steps() {
     <ol ref={list} className="@container flex h-15 min-w-0 flex-1 items-stretch justify-center gap-1 overflow-x-auto [scrollbar-width:none]" aria-label={t.header.steps}>
       {steps.map((s) => {
         const active = s.id === current
+        const hintId = `step-${s.id}-locked`
         return (
           <li key={s.id} className="flex items-stretch">
             <button
@@ -31,6 +32,7 @@ export function Steps() {
               onClick={() => setStep(s.id)}
               disabled={!s.enabled}
               title={s.lockedHint}
+              aria-describedby={s.lockedHint ? hintId : undefined}
               aria-current={active ? 'step' : undefined}
               className={[
                 'flex items-center gap-2 whitespace-nowrap px-1.5 text-[15px] transition-colors sm:gap-2.5 sm:px-3.5',
@@ -49,9 +51,16 @@ export function Steps() {
               >
                 {s.done ? <Check size={12} strokeWidth={3} /> : String(s.index + 1).padStart(2, '0')}
               </span>
-              {/* Inactive labels need a wide screen; the current one shows whenever the list has room for it (about 11rem: three badges plus the longest label). */}
-              <span className={active ? 'hidden @min-[11rem]:inline sm:inline' : 'hidden sm:inline'}>{s.label}</span>
+              {/* Inactive labels need a wide screen; the current one shows whenever the list has room for it (about 11rem: three badges plus the longest label). sr-only, not hidden, so the name keeps the label. */}
+              <span className={active ? 'sr-only @min-[11rem]:not-sr-only sm:not-sr-only' : 'sr-only sm:not-sr-only'}>{s.label}</span>
+              {s.done && <span className="sr-only"> ({t.steps.done})</span>}
             </button>
+            {/* A disabled button takes no focus, so the hint is its description rather than only a hover title. */}
+            {s.lockedHint && (
+              <span id={hintId} className="sr-only">
+                {s.lockedHint}
+              </span>
+            )}
           </li>
         )
       })}
