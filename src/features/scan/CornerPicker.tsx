@@ -446,6 +446,13 @@ export function CornerPicker({ scan, settings, layout }: Props) {
                   aria-label={handleLabel(c)}
                   aria-describedby={`corner-keys-${scan.id}`}
                   onKeyDown={(e) => onHandleKey(c, e)}
+                  // Screen readers often press a button with a click, not a key: place an unset corner the same way Enter does.
+                  onClick={() => {
+                    if (busy || scan.corners[c]) return
+                    setCorner(scan.id, c, p)
+                    setCursor(p)
+                    setAnnounce(t.scan.cornerHandle(t.scan.corners[c], p))
+                  }}
                   onFocus={() => {
                     keyUndoSaved.current = false
                     setCursor(p)
