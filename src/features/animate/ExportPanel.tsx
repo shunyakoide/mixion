@@ -1,16 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useAnimateStore, type ResolvedFrames } from '../../app/animateStore'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useAnimateStore, videoFileName, type ExportKind, type ResolvedFrames } from '../../app/animateStore'
 import { useExportStore } from '../../app/exportStore'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { gifWidthOptions, MP4_QUALITIES, mp4Bitrate, outputDims, resolveGifWidth, resolveSize, sizeOptionsFor } from '../../domain/exportOptions'
 import type { ProjectSettings } from '../../domain/settings'
-import { saveBlob } from '../../lib/files'
-import { encodeMp4 } from '../../lib/video/encode'
-import { encodeGif } from '../../lib/video/gif'
-import { describeAudioNote, describeError, useT } from '../../i18n'
-
-type Busy = { kind: 'mp4' | 'gif'; done: number; total: number } | null
+import { describeAudioNote, useT } from '../../i18n'
 
 function OptionRow({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
   return (
@@ -26,15 +21,16 @@ function OptionRow({ label, note, children }: { label: string; note?: string; ch
 
 export function ExportPanel({ settings, resolved }: { settings: ProjectSettings; resolved: ResolvedFrames | null }) {
   const original = useAnimateStore((s) => s.original)
-  const markExported = useAnimateStore((s) => s.markExported)
+  const busy = useAnimateStore((s) => s.exporting)
+  const note = useAnimateStore((s) => s.exportNote)
+  const error = useAnimateStore((s) => s.exportError)
+  const exportVideo = useAnimateStore((s) => s.exportVideo)
+  const cancelExport = useAnimateStore((s) => s.cancelExport)
+  const leaveExport = useAnimateStore((s) => s.leaveExport)
   const options = useExportStore()
   const [withAudio, setWithAudio] = useState(true)
-  const [busy, setBusy] = useState<Busy>(null)
-  const [note, setNote] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  /** The export in progress. Leaving the screen stops it, so no save dialog turns up elsewhere. */
-  const running = useRef<AbortController | null>(null)
-  useEffect(() => () => running.current?.abort(), [])
+  // Leaving the screen stops the export, so no save dialog turns up elsewhere.
+  useEffect(() => leaveExport, [leaveExport])
   const audioAvailable = !!original?.info.hasAudio
   const audioOn = withAudio && audioAvailable
   const t = useT()
@@ -46,47 +42,16 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
   const gifWidths = gifWidthOptions(dims)
   const gifWidth = resolveGifWidth(dims, options.gifWidth)
   const bitrate = mp4Bitrate(dims, options.quality)
-  const base = `mixion-${settings.projectId}-${settings.fps}fps${size === 'source' ? '' : `-${size}p`}`
 
-  const run = async (kind: 'mp4' | 'gif') => {
-    if (!resolved) return
-    setError(null)
-    setNote(null)
-    setBusy({ kind, done: 0, total: resolved.frames.length })
-    const controller = new AbortController()
-    running.current = controller
-    const { signal } = controller
-    try {
-      if (kind === 'mp4') {
-        const r = await encodeMp4({
-          frames: resolved.frames,
-          fps: settings.fps,
-          width: dims.width,
-          height: dims.height,
-          bitrate,
-          audioFrom: audioOn ? original?.file : null,
-          onProgress: (done, total) => setBusy({ kind, done, total }),
-          signal,
-        })
-        if (signal.aborted) return
-        const saved = await saveBlob(r.blob, `${base}.mp4`, 'video/mp4')
-        if (saved !== 'cancelled') markExported('mp4', `${base}.mp4`)
-        setNote(saved === 'cancelled' ? null : t.animate.savedMp4((r.blob.size / 1024 / 1024).toFixed(1), r.audioCopied ? t.common.withAudio : r.audioNote ? describeAudioNote(r.audioNote, t) : null))
-      } else {
-        const blob = await encodeGif({ frames: resolved.frames, fps: settings.fps, width: gifWidth, onProgress: (done, total) => setBusy({ kind, done, total }), signal })
-        if (signal.aborted) return
-        const saved = await saveBlob(blob, `${base}.gif`, 'image/gif')
-        if (saved !== 'cancelled') markExported('gif', `${base}.gif`)
-        setNote(saved === 'cancelled' ? null : t.animate.savedGif((blob.size / 1024 / 1024).toFixed(1)))
-      }
-    } catch (e) {
-      // A cancelled export is not a failure.
-      if (!signal.aborted) setError(describeError(e, t))
-    } finally {
-      if (running.current === controller) running.current = null
-      setBusy(null)
-    }
+  const run = (kind: ExportKind) => {
+    if (resolved) void exportVideo(kind, { settings, frames: resolved.frames, size, dims, bitrate, gifWidth, withAudio: audioOn })
   }
+  const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)
+  const noteText = !note
+    ? null
+    : note.kind === 'gif'
+      ? t.animate.savedGif(mb(note.bytes))
+      : t.animate.savedMp4(mb(note.bytes), note.audioCopied ? t.common.withAudio : note.audioNote ? describeAudioNote(note.audioNote, t) : null)
 
   const locked = busy !== null
 
@@ -134,10 +99,10 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
           </button>
         </span>
       </div>
-      <Button id="export-mp4" size="lg" onClick={() => void run('mp4')} disabled={!resolved || locked}>
+      <Button id="export-mp4" size="lg" onClick={() => run('mp4')} disabled={!resolved || locked}>
         {busy?.kind === 'mp4' ? `MP4 ${busy.done}/${busy.total}` : t.animate.exportMp4}
       </Button>
-      <Button id="export-gif" size="lg" variant="secondary" onClick={() => void run('gif')} disabled={!resolved || locked}>
+      <Button id="export-gif" size="lg" variant="secondary" onClick={() => run('gif')} disabled={!resolved || locked}>
         {busy?.kind === 'gif' ? (
           `GIF ${busy.done}/${busy.total}`
         ) : (
@@ -150,15 +115,15 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
       {busy ? (
         <button
           type="button"
-          onClick={() => running.current?.abort()}
+          onClick={cancelExport}
           className="self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink"
         >
           {t.common.cancel}
         </button>
       ) : (
-        <p className="text-center font-mono text-xs text-ink-3">{base}.mp4</p>
+        <p className="text-center font-mono text-xs text-ink-3">{videoFileName(settings, size, 'mp4')}</p>
       )}
-      {note && <p className="text-[13px] text-ink-2">{note}</p>}
+      {noteText && <p className="text-[13px] text-ink-2">{noteText}</p>}
       {error && <p className="text-[13px] text-danger">{error}</p>}
     </div>
   )

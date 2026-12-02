@@ -101,6 +101,14 @@ export function createProjectSettings(input: CreateSettingsInput): ProjectSettin
   }
 }
 
+/**
+ * The start of every saved file's name: the project and its fps, then what tells
+ * the file apart from the others saved for it, such as the grid of a PDF or the size of a video.
+ */
+export function fileBaseName(settings: ProjectSettings, tag?: string): string {
+  return `mixion-${settings.projectId}-${settings.fps}fps${tag ? `-${tag}` : ''}`
+}
+
 export function layoutFromSettings(settings: ProjectSettings): Layout {
   return computeLayout({ paper: settings.paper, grid: settings.grid, dims: settings.dims })
 }

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { describeError, t } from '../i18n'
 import { framesOnPage, framesPerPage } from '../domain/frameMap'
 import { GRID_PRESETS, coerceGridPreset, type GridPreset, type Layout } from '../domain/layout'
-import { createProjectSettings, generateProjectId, isValidFps, layoutFromSettings, settingsProblem, type ProjectSettings, type SettingsProblem } from '../domain/settings'
+import { createProjectSettings, fileBaseName, generateProjectId, isValidFps, layoutFromSettings, settingsProblem, type ProjectSettings, type SettingsProblem } from '../domain/settings'
 import { buildPrintPdf } from '../lib/print/buildPdf'
 import { renderPageToBlob } from '../lib/print/renderPage'
 import { saveAsZip, saveBlob } from '../lib/files'
@@ -264,7 +264,7 @@ const PRINT_FRAME_MAX_SIDE = 1600
 export const PNG_PAGE_DPI = 300
 
 function baseName(settings: ProjectSettings): string {
-  return `mixion-${settings.projectId}-${settings.fps}fps-${settings.grid.cols}x${settings.grid.rows}`
+  return fileBaseName(settings, `${settings.grid.cols}x${settings.grid.rows}`)
 }
 
 /**
