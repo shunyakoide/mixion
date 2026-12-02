@@ -55,9 +55,9 @@ export function Steps() {
               <span className={active ? 'sr-only @min-[11rem]:not-sr-only sm:not-sr-only' : 'sr-only sm:not-sr-only'}>{s.label}</span>
               {s.done && <span className="sr-only"> ({t.steps.done})</span>}
             </button>
-            {/* A disabled button takes no focus, so the hint is its description rather than only a hover title. */}
+            {/* A disabled button takes no focus, so the hint is its description rather than only a hover title. Hidden, so browsing does not read it a second time. */}
             {s.lockedHint && (
-              <span id={hintId} className="sr-only">
+              <span id={hintId} hidden>
                 {s.lockedHint}
               </span>
             )}

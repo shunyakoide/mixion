@@ -36,9 +36,12 @@ function parse(html: string): Node {
 }
 
 const all = (n: Node): Node[] => [n, ...n.children.flatMap((c) => (typeof c === 'string' ? [] : all(c)))]
-const displayNone = (n: Node) => 'hidden' in n.attrs || (n.attrs.class ?? '').split(/\s+/).includes('hidden')
+/** At the narrowest width only unprefixed classes and `max-*` variants apply. */
+const narrowHidden = (cls: string) => /^(max-[^:]+:)?(hidden|invisible)$/.test(cls)
+const displayNone = (n: Node) => 'hidden' in n.attrs || (n.attrs.class ?? '').split(/\s+/).some(narrowHidden)
+const text = (n: Node | string): string => (typeof n === 'string' ? n : n.children.map(text).join(''))
 
-/** Text that counts toward a name: skips aria-hidden and display: none subtrees. */
+/** Text that counts toward a name: skips aria-hidden and hidden subtrees. */
 function nameText(n: Node | string): string {
   if (typeof n === 'string') return n
   if (n.attrs['aria-hidden'] === 'true' || displayNone(n)) return ''
@@ -57,7 +60,7 @@ function buttons() {
       description: (b.attrs['aria-describedby'] ?? '')
         .split(' ')
         .filter(Boolean)
-        .map((id) => nameText(byId.get(id)!))
+        .map((id) => text(byId.get(id)!))
         .join(' '),
     }))
 }
