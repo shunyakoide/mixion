@@ -121,8 +121,8 @@ export function ScanList() {
                   const neighbour = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector('button') ?? document.getElementById('import-scans')
                   neighbour?.focus()
                   flushSync(() => removeScan(s.id))
-                  // Without a project, the last page going swaps the list for the empty Scan screen, taking Add scans with it.
-                  if (neighbour?.isConnected) return
+                  // Focus is lost when Add scans is disabled (importing) or gone with the list (no project, last page); fall back to the heading.
+                  if (document.activeElement && document.activeElement !== document.body) return
                   const heading = document.querySelector<HTMLElement>('main h1')
                   if (heading) {
                     heading.tabIndex = -1
