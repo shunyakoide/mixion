@@ -1,8 +1,9 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, type KeyboardEvent } from 'react'
 import type { ResolvedFrames } from '../../app/animateStore'
 import { frameLabel } from '../../domain/frameMap'
 import type { ProjectSettings } from '../../domain/settings'
 import { useT } from '../../i18n'
+import { frameForKey } from './frameForKey'
 import { useThumbnails } from './useThumbnails'
 
 type Source = ResolvedFrames['sources'][number]
@@ -47,6 +48,9 @@ const Thumb = memo(function Thumb({ index, url, label, source, sourceName, curre
     <li>
       <button
         type="button"
+        data-index={index}
+        // Roving tabindex: the strip is one Tab stop, on the current frame; arrows move inside it.
+        tabIndex={current ? 0 : -1}
         onClick={() => onSelect(index)}
         aria-label={`${label} (${sourceName})`}
         aria-current={current ? 'true' : undefined}
@@ -70,6 +74,17 @@ export function FrameStrip({ settings, resolved, current, onSelect }: Props) {
   }, [resolved])
   if (!resolved) return null
 
+  const count = resolved.frames.length
+  const onKeyDown = (e: KeyboardEvent<HTMLOListElement>) => {
+    const from = Number((e.target as HTMLElement).dataset.index)
+    if (Number.isNaN(from)) return
+    const to = frameForKey(e.key, from, count)
+    if (to === null) return
+    e.preventDefault()
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-index="${to}"]`)?.focus()
+    onSelect(to)
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2 text-[13px]">
@@ -78,7 +93,7 @@ export function FrameStrip({ settings, resolved, current, onSelect }: Props) {
         {counts.original ? <Legend swatch="bg-white shadow-[inset_0_0_0_2px_#c98a2b]">{t.animate.fromOriginal(counts.original)}</Legend> : null}
         {(counts.hold ?? 0) + (counts.blank ?? 0) > 0 ? <Legend swatch="bg-white shadow-[inset_0_0_0_2px_#dcdcd8]">{t.animate.held((counts.hold ?? 0) + (counts.blank ?? 0))}</Legend> : null}
       </div>
-      <ol className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
+      <ol onKeyDown={onKeyDown} className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
         {resolved.frames.map((_, i) => (
           <Thumb
             key={i}
