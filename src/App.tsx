@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Steps } from './app/Steps'
 import { Unsupported } from './app/Unsupported'
 import { useAppStore } from './app/store'
@@ -21,6 +21,17 @@ export default function App() {
   const goHome = useStartOver()
   const missing = useMemo(() => missingFeatures(), [])
   useUnloadGuard()
+  const mainRef = useRef<HTMLElement>(null)
+  const shownStep = useRef(step)
+  // A new step replaces the whole screen, so the focused control is gone; move focus to the new screen's heading so keyboard and screen reader users land on it.
+  useEffect(() => {
+    if (shownStep.current === step) return
+    shownStep.current = step
+    const heading = mainRef.current?.querySelector('h1')
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus()
+  }, [step])
   return (
     <div className="min-h-screen bg-paper text-ink">
       <header className="sticky top-0 z-10 border-b border-rule bg-white/92 backdrop-blur-[12px]">
@@ -43,7 +54,7 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
+      <main ref={mainRef} className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
         {missing.length > 0 ? <Unsupported missing={missing} /> : step === 'print' ? <PrintStep /> : step === 'scan' ? <ScanStep /> : <AnimateStep />}
       </main>
       {/* On phones the header has no room for the link without hiding the current step's label, so it moves down here. */}

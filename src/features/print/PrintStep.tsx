@@ -68,7 +68,7 @@ export function PrintStep() {
         <VideoDrop />
         <SettingsPanel />
         <div className="flex flex-col gap-2.5">
-          <Button id="create-pdf" size="lg" onClick={() => void createPdf()} disabled={!settings || busy} className="w-full">
+          <Button id="create-pdf" size="lg" onClick={() => void createPdf()} disabled={!settings} aria-disabled={busy} className="w-full">
             {busy ? (
               <>
                 <Spinner /> {progress?.label ?? t.print.saving}
@@ -95,9 +95,10 @@ export function PrintStep() {
           {pdfError && <p className="text-sm text-danger">{pdfError}</p>}
           <button
             type="button"
-            className="mt-1 self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+            className="mt-1 self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 aria-disabled:cursor-not-allowed aria-disabled:opacity-35"
             onClick={() => void createPngPages()}
-            disabled={!settings || busy}
+            disabled={!settings}
+            aria-disabled={busy}
           >
             {t.print.savePng}
           </button>

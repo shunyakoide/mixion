@@ -99,10 +99,10 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
           </button>
         </span>
       </div>
-      <Button id="export-mp4" size="lg" onClick={() => run('mp4')} disabled={!resolved || locked}>
+      <Button id="export-mp4" size="lg" onClick={() => run('mp4')} disabled={!resolved} aria-disabled={locked}>
         {busy?.kind === 'mp4' ? `MP4 ${busy.done}/${busy.total}` : t.animate.exportMp4}
       </Button>
-      <Button id="export-gif" size="lg" variant="secondary" onClick={() => run('gif')} disabled={!resolved || locked}>
+      <Button id="export-gif" size="lg" variant="secondary" onClick={() => run('gif')} disabled={!resolved} aria-disabled={locked}>
         {busy?.kind === 'gif' ? (
           `GIF ${busy.done}/${busy.total}`
         ) : (

@@ -114,7 +114,13 @@ export function ScanList() {
               <button
                 type="button"
                 aria-label={t.scan.remove}
-                onClick={() => removeScan(s.id)}
+                onClick={(e) => {
+                  // Move focus before the row goes, so it lands on the next row (or the one above, or Add scans) instead of the page body.
+                  const row = e.currentTarget.closest('li')
+                  const neighbour = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector('button') ?? document.getElementById('import-scans')
+                  neighbour?.focus()
+                  removeScan(s.id)
+                }}
                 className={['absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full opacity-50 transition-opacity hover:opacity-100', active ? 'text-white' : 'text-ink'].join(' ')}
               >
                 <X size={14} />
