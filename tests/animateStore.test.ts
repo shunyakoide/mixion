@@ -207,12 +207,9 @@ describe('loadOriginal', () => {
 })
 
 describe('exports', () => {
-  it('records the last export per format and forgets both on request', () => {
-    const s = useAnimateStore.getState()
-    s.markExported('mp4', 'a.mp4')
-    s.markExported('gif', 'a.gif')
-    expect(useAnimateStore.getState().exported).toEqual({ mp4: 'a.mp4', gif: 'a.gif' })
-    s.forgetExports()
+  it('forgets the export of both formats on request', () => {
+    useAnimateStore.setState({ exported: { mp4: 'a.mp4', gif: 'a.gif' } })
+    useAnimateStore.getState().forgetExports()
     expect(useAnimateStore.getState().exported).toEqual({ mp4: null, gif: null })
   })
 })

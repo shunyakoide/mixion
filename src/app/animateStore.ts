@@ -1,8 +1,14 @@
 import { create } from 'zustand'
 import { describeError } from '../i18n'
-import type { ProjectSettings } from '../domain/settings'
-import { anySignal } from '../lib/abort'
+import type { SizeChoice } from '../domain/exportOptions'
+import type { Dims } from '../domain/layout'
+import { fileBaseName, type ProjectSettings } from '../domain/settings'
+import { anySignal, isAbort, throwIfAborted } from '../lib/abort'
+import type { AudioNote } from '../lib/errors'
+import { saveBlob } from '../lib/files'
 import { FrameExtractor, probeVideo, type VideoInfo } from '../lib/video/decode'
+import { encodeMp4 } from '../lib/video/encode'
+import { encodeGif } from '../lib/video/gif'
 import { extractMissing } from '../lib/video/extractMissing'
 
 export type FrameSource = 'scan' | 'original' | 'hold' | 'blank'
@@ -10,6 +16,30 @@ export type FrameSource = 'scan' | 'original' | 'hold' | 'blank'
 export interface ResolvedFrames {
   frames: Blob[]
   sources: FrameSource[]
+}
+
+export type ExportKind = 'mp4' | 'gif'
+
+/** What one MP4 or GIF export is made from; the panel decides the size and quality. */
+export interface ExportJob {
+  settings: ProjectSettings
+  frames: Blob[]
+  size: SizeChoice
+  /** MP4 frame size. */
+  dims: Dims
+  /** MP4 bits per second. */
+  bitrate: number
+  gifWidth: number
+  /** Copy the original's audio into the MP4, when an original is loaded. */
+  withAudio: boolean
+}
+
+/** What the last save gave, for the note under the export buttons. */
+export type ExportNote = { kind: 'mp4'; bytes: number; audioCopied: boolean; audioNote: AudioNote | null } | { kind: 'gif'; bytes: number }
+
+/** The name an MP4 or GIF of this project is saved under. */
+export function videoFileName(settings: ProjectSettings, size: SizeChoice, kind: ExportKind): string {
+  return `${fileBaseName(settings, size === 'source' ? undefined : `${size}p`)}.${kind}`
 }
 
 interface AnimateState {
@@ -23,6 +53,10 @@ interface AnimateState {
   filling: { done: number; total: number } | null
   /** Last export per format (file name), for the step indicator. */
   exported: { mp4: string | null; gif: string | null }
+  /** The export in progress and how many frames it has encoded. */
+  exporting: { kind: ExportKind; done: number; total: number } | null
+  exportNote: ExportNote | null
+  exportError: string | null
 
   loadOriginal: (file: File) => Promise<void>
   clearOriginal: () => void
@@ -33,10 +67,15 @@ interface AnimateState {
    * a new original and `reset`.
    */
   resolveFrames: (settings: ProjectSettings, cut: ReadonlyMap<number, { blob: Blob }>, options?: { signal?: AbortSignal }) => Promise<ResolvedFrames>
-  markExported: (kind: 'mp4' | 'gif', name: string) => void
+  /** Encode, save and record an MP4 or GIF. One at a time: a second call while one runs is ignored. */
+  exportVideo: (kind: ExportKind, job: ExportJob) => Promise<void>
+  /** Stop the export in progress. A stopped export shows no error and records nothing, even when its save dialog was already open. */
+  cancelExport: () => void
+  /** The export panel is gone: stop its export and drop its note and error, as leaving the screen always did. */
+  leaveExport: () => void
   /** The cut frames are gone, so what was exported from them no longer counts. */
   forgetExports: () => void
-  /** Drop the original video, its frames and the export record. */
+  /** Drop the original video, its frames and the export record, stopping an export in progress. */
   reset: () => void
 }
 
@@ -46,6 +85,14 @@ let pendingOriginal: File | null = null
 let extractor: FrameExtractor | null = null
 /** The frames being taken from the original right now. */
 let fill: AbortController | null = null
+/** The MP4 or GIF export in progress, for the Cancel button. */
+let job: AbortController | null = null
+
+/** Stop the export and let a new one start, even while the stopped one still waits for its save dialog. */
+function dropExport(): void {
+  job?.abort()
+  job = null
+}
 
 function dropOriginalWork(): void {
   fill?.abort()
@@ -63,6 +110,9 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
   originalFrames: new Map(),
   filling: null,
   exported: { mp4: null, gif: null },
+  exporting: null,
+  exportNote: null,
+  exportError: null,
 
   loadOriginal: async (file) => {
     dropOriginalWork()
@@ -154,12 +204,57 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
     return { frames, sources }
   },
 
-  markExported: (kind, name) => set((s) => ({ exported: { ...s.exported, [kind]: name } })),
+  exportVideo: async (kind, { settings, frames, size, dims, bitrate, gifWidth, withAudio }) => {
+    if (job) return
+    const own = new AbortController()
+    job = own
+    const { signal } = own
+    const name = videoFileName(settings, size, kind)
+    set({ exporting: { kind, done: 0, total: frames.length }, exportNote: null, exportError: null })
+    const onProgress = (done: number, total: number) => {
+      if (!signal.aborted) set({ exporting: { kind, done, total } })
+    }
+    try {
+      let blob: Blob
+      let note: ExportNote
+      if (kind === 'mp4') {
+        const audioFrom = withAudio ? (get().original?.file ?? null) : null
+        const r = await encodeMp4({ frames, fps: settings.fps, width: dims.width, height: dims.height, bitrate, audioFrom, onProgress, signal })
+        blob = r.blob
+        note = { kind, bytes: blob.size, audioCopied: r.audioCopied, audioNote: r.audioNote }
+      } else {
+        blob = await encodeGif({ frames, fps: settings.fps, width: gifWidth, onProgress, signal })
+        note = { kind, bytes: blob.size }
+      }
+      throwIfAborted(signal)
+      const saved = await saveBlob(blob, name, kind === 'mp4' ? 'video/mp4' : 'image/gif')
+      // Cancelled or started over during the dialog: nothing to record the save against.
+      throwIfAborted(signal)
+      if (saved === 'cancelled') return
+      set((s) => ({ exported: { ...s.exported, [kind]: name }, exportNote: note }))
+    } catch (e) {
+      // A cancelled export is not a failure.
+      if (!isAbort(e) && !signal.aborted) set({ exportError: describeError(e) })
+    } finally {
+      if (job === own) {
+        job = null
+        set({ exporting: null })
+      }
+    }
+  },
+
+  cancelExport: () => job?.abort(),
+
+  leaveExport: () => {
+    dropExport()
+    set({ exporting: null, exportNote: null, exportError: null })
+  },
 
   forgetExports: () => set({ exported: { mp4: null, gif: null } }),
 
   reset: () => {
     dropOriginalWork()
-    set({ original: null, originalLoading: false, originalError: null, originalFrames: new Map(), filling: null, exported: { mp4: null, gif: null } })
+    dropExport()
+    set({ original: null, originalLoading: false, originalError: null, originalFrames: new Map(), filling: null, exported: { mp4: null, gif: null }, exporting: null, exportNote: null, exportError: null })
   },
 }))
