@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cornerFromPosition, cornersConsistent } from '../src/domain/scan/cornerGeometry'
+import { cornerFromPosition, cornersConsistent, expectedCorner, nudgeCorner } from '../src/domain/scan/cornerGeometry'
 
 const W = 2480
 const H = 3508
@@ -35,5 +35,32 @@ describe('cornersConsistent', () => {
   it('does not complain while corners are still missing', () => {
     expect(cornersConsistent({ 0: good[0], 1: good[2] })).toBe(true)
     expect(cornersConsistent({})).toBe(true)
+  })
+})
+
+describe('expectedCorner', () => {
+  it('scales the printed marker centre from the page to the scan', () => {
+    expect(expectedCorner({ x: 10, y: 10 }, { w: 210, h: 297 }, 2100, 2970)).toEqual({ x: 100, y: 100 })
+    expect(expectedCorner({ x: 200, y: 287 }, { w: 210, h: 297 }, W, H)).toEqual({ x: Math.round((200 / 210) * W), y: Math.round((287 / 297) * H) })
+  })
+})
+
+describe('nudgeCorner', () => {
+  const p = { x: 500, y: 600 }
+  it('moves one step in the direction of each arrow key', () => {
+    expect(nudgeCorner(p, 'ArrowLeft', 4, W, H)).toEqual({ x: 496, y: 600 })
+    expect(nudgeCorner(p, 'ArrowRight', 4, W, H)).toEqual({ x: 504, y: 600 })
+    expect(nudgeCorner(p, 'ArrowUp', 4, W, H)).toEqual({ x: 500, y: 596 })
+    expect(nudgeCorner(p, 'ArrowDown', 40, W, H)).toEqual({ x: 500, y: 640 })
+  })
+  it('keeps the corner on the scan', () => {
+    expect(nudgeCorner({ x: 2, y: 2 }, 'ArrowLeft', 10, W, H)).toEqual({ x: 0, y: 2 })
+    expect(nudgeCorner({ x: 2, y: 2 }, 'ArrowUp', 10, W, H)).toEqual({ x: 2, y: 0 })
+    expect(nudgeCorner({ x: W - 3, y: H - 3 }, 'ArrowRight', 10, W, H)).toEqual({ x: W - 1, y: H - 3 })
+    expect(nudgeCorner({ x: W - 3, y: H - 3 }, 'ArrowDown', 10, W, H)).toEqual({ x: W - 3, y: H - 1 })
+  })
+  it('ignores keys that are not arrows', () => {
+    expect(nudgeCorner(p, 'Enter', 4, W, H)).toBeNull()
+    expect(nudgeCorner(p, 'a', 4, W, H)).toBeNull()
   })
 })

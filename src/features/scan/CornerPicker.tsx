@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { MarkerGlyph } from './MarkerGlyph'
-import { cornerFromPosition, cornersConsistent } from '../../domain/scan/cornerGeometry'
+import { cornerFromPosition, cornersConsistent, expectedCorner, nudgeCorner } from '../../domain/scan/cornerGeometry'
 import { checkOrientation } from '../../domain/scan/orientation'
 import { useScanStore, type QrNote, type ScanItem } from '../../app/scanStore'
 import { cuttable } from '../../app/mergePrepared'
@@ -73,6 +73,9 @@ export function CornerPicker({ scan, settings, layout }: Props) {
   const [undo, setUndo] = useState<{ corner: Corner; point: Point }[]>([])
   const [grabbing, setGrabbing] = useState(false)
   const dragging = useRef<Corner | null>(null)
+  /** The corner handle with keyboard focus, and whether its position before the first key is already on the undo stack. */
+  const [focused, setFocused] = useState<Corner | null>(null)
+  const keyUndoSaved = useRef(false)
 
   // Load the scan image.
   useEffect(() => {
@@ -266,15 +269,42 @@ export function CornerPicker({ scan, settings, layout }: Props) {
     setCorner(scan.id, last.corner, last.point)
     setUndo((u) => u.slice(0, -1))
   }
+  // Keyboard handles: the same corners as the pointer, moved with the arrow keys (Shift for bigger steps).
+  const handlePoint = (c: Corner): Point => scan.corners[c] ?? expectedCorner(layout.markers[c].center, layout.pageSize, scan.width, scan.height)
+  const onHandleKey = (c: Corner, e: KeyboardEvent<HTMLButtonElement>) => {
+    if (busy) return
+    const placing = scan.corners[c] === undefined
+    if (placing && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault()
+      const p = handlePoint(c)
+      setCorner(scan.id, c, p)
+      setCursor(p)
+      return
+    }
+    const step = Math.max(1, Math.round((e.shiftKey ? 10 : 1) / scale))
+    const from = handlePoint(c)
+    const moved = nudgeCorner(from, e.key, step, scan.width, scan.height)
+    if (!moved) return
+    // The first arrow on a corner that is not set yet places it on its marker, so it does not start off by one step.
+    const to = placing ? from : moved
+    e.preventDefault()
+    if (!placing && !keyUndoSaved.current) {
+      setUndo((u) => [...u.slice(-19), { corner: c, point: from }])
+      keyUndoSaved.current = true
+    }
+    setCorner(scan.id, c, to)
+    setCursor(to)
+  }
+  const handleLabel = (c: Corner) => t.scan.cornerHandle(t.scan.corners[c], scan.corners[c] ?? null)
+
   const hovering = cursor !== null && !grabbing && hitCorner(cursor) !== null
+  const busy = scan.status === 'applying'
+  const canApply = cuttable(scan) && !busy
   const detectedDiffers = CORNERS.some((c) => {
     const a = scan.corners[c]
     const d = scan.detectedCorners[c]
     return (a === undefined) !== (d === undefined) || (a && d && (a.x !== d.x || a.y !== d.y))
   })
-
-  const busy = scan.status === 'applying'
-  const canApply = cuttable(scan) && !busy
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -404,6 +434,8 @@ export function CornerPicker({ scan, settings, layout }: Props) {
       <div ref={wrapRef} className="relative overflow-hidden rounded-2xl">
         <canvas
           ref={canvasRef}
+          role="img"
+          aria-label={t.scan.scanImage(scan.name)}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -412,6 +444,36 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           className={['block w-full max-w-full touch-none bg-surface', grabbing ? 'cursor-grabbing' : hovering ? 'cursor-grab' : 'cursor-crosshair'].join(' ')}
           style={{ height: cssHeight }}
         />
+        {loaded && (
+          <div role="group" aria-label={t.scan.cornerGroup} aria-describedby={`corner-keys-${scan.id}`}>
+            {CORNERS.map((c) => {
+              const p = handlePoint(c)
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={handleLabel(c)}
+                  aria-describedby={`corner-keys-${scan.id}`}
+                  onKeyDown={(e) => onHandleKey(c, e)}
+                  onFocus={() => {
+                    setFocused(c)
+                    keyUndoSaved.current = false
+                    setCursor(p)
+                  }}
+                  onBlur={() => {
+                    setFocused(null)
+                    setCursor(null)
+                  }}
+                  // Keyboard only: the pointer keeps working on the canvas underneath.
+                  className={['pointer-events-none absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 focus-visible:opacity-100 focus-visible:outline-white', scan.corners[c] ? 'ring-2 ring-[#f26a1b]' : 'border-2 border-dashed border-[#f26a1b]'].join(' ')}
+                  style={{ left: p.x * scale, top: p.y * scale }}
+                />
+              )
+            })}
+            <p id={`corner-keys-${scan.id}`} className="sr-only">{t.scan.cornerKeys}</p>
+            <p className="sr-only" aria-live="polite">{focused !== null ? handleLabel(focused) : ''}</p>
+          </div>
+        )}
         <canvas ref={loupeRef} className="pointer-events-none absolute rounded-xl bg-white shadow-page ring-1 ring-white" style={{ width: LOUPE.size, height: LOUPE.size, ...(cursor ? loupePosition(cursor, scale, cssWidth, cssHeight) : {}) }} hidden={cursor === null} />
         {!loaded && <div className="absolute inset-0 flex items-center justify-center text-sm text-ink-3">{t.common.loading}</div>}
       </div>
