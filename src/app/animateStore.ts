@@ -88,6 +88,12 @@ let fill: AbortController | null = null
 /** The MP4 or GIF export in progress, for the Cancel button. */
 let job: AbortController | null = null
 
+/** Stop the export and let a new one start, even while the stopped one still waits for its save dialog. */
+function dropExport(): void {
+  job?.abort()
+  job = null
+}
+
 function dropOriginalWork(): void {
   fill?.abort()
   fill = null
@@ -242,15 +248,15 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
   cancelExport: () => job?.abort(),
 
   leaveExport: () => {
-    get().cancelExport()
-    set({ exportNote: null, exportError: null })
+    dropExport()
+    set({ exporting: null, exportNote: null, exportError: null })
   },
 
   forgetExports: () => set({ exported: { mp4: null, gif: null } }),
 
   reset: () => {
     dropOriginalWork()
-    job?.abort()
-    set({ original: null, originalLoading: false, originalError: null, originalFrames: new Map(), filling: null, exported: { mp4: null, gif: null }, exportNote: null, exportError: null })
+    dropExport()
+    set({ original: null, originalLoading: false, originalError: null, originalFrames: new Map(), filling: null, exported: { mp4: null, gif: null }, exporting: null, exportNote: null, exportError: null })
   },
 }))

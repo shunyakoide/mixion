@@ -54,7 +54,6 @@ beforeEach(() => {
   pending.gif = []
   pending.saves = []
   useAnimateStore.getState().reset()
-  useAnimateStore.setState({ exporting: null })
 })
 
 describe('exportVideo', () => {
@@ -117,6 +116,8 @@ describe('exportVideo', () => {
     pending.gif.shift()!.resolve(new Blob(['gif']))
     await until('saves')
     stop()
+    // Coming back to the panel shows no stale progress while the old dialog is still open.
+    expect(useAnimateStore.getState().exporting).toBeNull()
     pending.saves.shift()!.resolve('saved')
     await done
     const s = useAnimateStore.getState()
@@ -147,7 +148,7 @@ describe('exportVideo', () => {
     await until('mp4')
     pending.mp4.shift()!.reject(new Error('boom'))
     await done
-    expect(useAnimateStore.getState().exportError).toBeTruthy()
+    expect(useAnimateStore.getState().exportError).toBe('boom')
     expect(useAnimateStore.getState().exporting).toBeNull()
   })
 })
