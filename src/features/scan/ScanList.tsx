@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useScanStore, type ScanItem } from '../../app/scanStore'
 import { Upload, X } from '../../components/ui/icons'
 import { framesPerPage } from '../../domain/frameMap'
@@ -119,7 +120,14 @@ export function ScanList() {
                   const row = e.currentTarget.closest('li')
                   const neighbour = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector('button') ?? document.getElementById('import-scans')
                   neighbour?.focus()
-                  removeScan(s.id)
+                  flushSync(() => removeScan(s.id))
+                  // Without a project, the last page going swaps the list for the empty Scan screen, taking Add scans with it.
+                  if (neighbour?.isConnected) return
+                  const heading = document.querySelector<HTMLElement>('main h1')
+                  if (heading) {
+                    heading.tabIndex = -1
+                    heading.focus()
+                  }
                 }}
                 className={['absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full opacity-50 transition-opacity hover:opacity-100', active ? 'text-white' : 'text-ink'].join(' ')}
               >
