@@ -33,7 +33,7 @@ export const ja: Dict = {
     haveDrawnBody: '設定は各ページの QR に入っているので、動画を読み込まずにスキャンから始められます。',
     importScans: 'スキャン画像を取り込む',
     tryTitle: '動画がなくても試せます',
-    tryBody: '5 秒のサンプル動画を読み込み、印刷ページをそのままスキャンとして取り込んで Scan で止まります。ページを確認してから Animate に進めます。',
+    tryBody: '印刷して描き込み、スキャンした 2 ページを取り込んで Scan で止まります。コマの切り出しを確認してから Animate に進めます。',
     trySample: 'サンプルで試す',
     loadedTitle: '印刷ページをつくる',
     loadedIntro: '動画をコマに分けて A4 に並べます。ファイルはこのブラウザの中だけで処理されます。',
@@ -104,12 +104,12 @@ export const ja: Dict = {
     renderingPages: 'ページを描画中',
   },
   demo: {
-    sampleLoadFailed: (status) => `サンプル動画を読み込めませんでした (${status})`,
+    sampleLoadFailed: (status) => `サンプルを読み込めませんでした (${status})`,
     loadVideoFirst: '先に動画を読み込んでください',
     extractingFrames: 'コマを取り出しています',
     renderingPage: (page, total) => `印刷ページを画像にしています ${page} / ${total}`,
     importing: '取り込んで切り出しています',
-    loadingSample: 'サンプル動画を読み込んでいます',
+    loadingSample: 'サンプルのページを読み込んでいます',
     preparing: '準備しています',
   },
   scan: {

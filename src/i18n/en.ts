@@ -35,7 +35,7 @@ export const en = {
     haveDrawnBody: 'The settings are in the QR code on every page, so you can start from Scan without loading the video.',
     importScans: 'Import scanned pages',
     tryTitle: 'No video? Try the sample',
-    tryBody: 'Loads a 5-second sample clip, imports the printed pages as if they were scans, and stops at Scan, where you can look at the pages before going on to Animate.',
+    tryBody: 'Imports two pages that were printed, drawn on and scanned, and stops at Scan, where you can see how the frames were cut before going on to Animate.',
     trySample: 'Try the sample',
     loadedTitle: 'Make the print pages',
     loadedIntro: 'The video is split into frames and laid out on A4. Files never leave this browser.',
@@ -106,12 +106,12 @@ export const en = {
     renderingPages: 'Rendering the pages',
   },
   demo: {
-    sampleLoadFailed: (status: number) => `Could not load the sample video (${status})`,
+    sampleLoadFailed: (status: number) => `Could not load the sample (${status})`,
     loadVideoFirst: 'Load a video first',
     extractingFrames: 'Extracting frames',
     renderingPage: (page: number, total: number) => `Rendering printed page ${page} / ${total}`,
     importing: 'Importing and cutting',
-    loadingSample: 'Loading the sample video',
+    loadingSample: 'Loading the sample pages',
     preparing: 'Preparing',
   },
   scan: {

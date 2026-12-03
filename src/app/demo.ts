@@ -10,9 +10,9 @@ import { deriveSettings, useAppStore } from './store'
 export type DemoStep = { step: 'loadingSample' | 'preparing' | 'extractingFrames' | 'importing' } | { step: 'renderingPage'; page: number; total: number }
 
 /**
- * Try the whole flow without a video, a printer, or a scanner:
- * the bundled sample clip stands in for the video, and the printed pages are
- * rendered to images and fed through the real scan pipeline (QR, markers, warp).
+ * Try the flow without a video, a printer, or a scanner: Try the sample imports
+ * two bundled pages that were printed, drawn on and scanned for real; the Scan
+ * step's link renders the current project's pages and imports those instead.
  */
 interface DemoState {
   running: boolean
@@ -23,6 +23,8 @@ interface DemoState {
 export const useDemoStore = create<DemoState>(() => ({ running: false, label: null, error: null }))
 
 const SAMPLE_URL = `${import.meta.env.BASE_URL}sample.mp4`
+/** Two drawn-on pages, scanned sideways at about 180 dpi: frames #01–#24 of project xbha at 8 fps. */
+const SAMPLE_PAGES = ['sample-page-1.jpg', 'sample-page-2.jpg']
 
 /** The running demo's stop switch; `startOver` pulls it (`stopDemo`), so an earlier run cannot write into the next one. */
 let run = new AbortController()
@@ -73,22 +75,34 @@ async function importPrintedPages(signal: AbortSignal, onProgress?: (label: Demo
   await useScanStore.getState().importScans(files)
 }
 
-/** One click from the empty start page to the Scan step with every sample page imported and cut. */
+/** Fetch the bundled scans as if the user had chosen them. */
+async function fetchSamplePages(signal: AbortSignal): Promise<File[]> {
+  return Promise.all(
+    SAMPLE_PAGES.map(async (name) => {
+      const res = await fetch(`${import.meta.env.BASE_URL}${name}`, { signal })
+      if (!res.ok) throw new ProblemError({ code: 'sampleLoadFailed', status: res.status })
+      return new File([await res.blob()], name, { type: 'image/jpeg' })
+    }),
+  )
+}
+
+/** One click from the empty start page to the Scan step with the sample scans imported and cut. */
 export async function runDemo(): Promise<void> {
   if (useDemoStore.getState().running) return
   const { signal } = (run = new AbortController())
   useDemoStore.setState({ running: true, label: { step: 'loadingSample' }, error: null })
   try {
-    await loadSampleVideo(signal)
-    await importPrintedPages(signal, (label) => useDemoStore.setState({ label }))
+    const files = await fetchSamplePages(signal)
     throwIfAborted(signal)
-    // Stop at Scan so the imported pages and the cut frames can be looked at before Animate.
+    useDemoStore.setState({ label: { step: 'importing' } })
+    await useScanStore.getState().importScans(files)
+    throwIfAborted(signal)
+    // Stop at Scan so the pages and the cut frames can be looked at before Animate.
     useAppStore.getState().setStep('scan')
     useDemoStore.setState({ running: false, label: null })
   } catch (e) {
     if (signal.aborted) return
-    // Back to the empty start page, where the button and the error are. Scans are left alone: they may be the user's own.
-    useAppStore.getState().clearVideo()
+    // The start page keeps the button and shows the error. Scans are left alone: they may be the user's own.
     useDemoStore.setState({ running: false, label: null, error: problemOf(e) })
   }
 }
