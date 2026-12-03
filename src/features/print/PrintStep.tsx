@@ -19,6 +19,8 @@ export function PrintStep() {
   const startedBy = useRef<HTMLButtonElement | null>(null)
   /** The sample loads a video part way through: keep this screen, and the pressed button with its focus, until the demo moves on to Scan. */
   const [demoStarted, setDemoStarted] = useState(false)
+  /** Counts presses of Try the sample, so a run stopped by Start over does not drop the mark a newer run set. */
+  const demoRuns = useRef(0)
 
   // ?sample opens the app with the sample clip already loaded.
   useEffect(() => {
@@ -46,7 +48,7 @@ export function PrintStep() {
           <div className="flex flex-col rounded-[20px] bg-surface p-5">
             <div className="text-[15px] font-semibold">{t.print.tryTitle}</div>
             <div className="mt-1 flex-1 text-sm leading-[22px] text-ink-2">{t.print.tryBody}</div>
-            <Button variant="secondary" className="mt-4 self-start" onClick={() => { if (demo.running) return; setDemoStarted(true); void runDemo().finally(() => setDemoStarted(false)) }} aria-disabled={demo.running}>
+            <Button variant="secondary" className="mt-4 self-start" onClick={() => { if (demo.running) return; const n = ++demoRuns.current; setDemoStarted(true); void runDemo().finally(() => { if (demoRuns.current === n) setDemoStarted(false) }) }} aria-disabled={demo.running}>
               {demo.running ? (
                 <>
                   <Spinner /> {demo.label}
