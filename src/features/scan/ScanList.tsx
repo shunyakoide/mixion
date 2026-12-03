@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type DragEvent } from 'react'
+import { useMemo } from 'react'
 import { flushSync } from 'react-dom'
 import { describeProblem } from '../../app/describe'
 import { useScanStore, type ScanItem } from '../../app/scanStore'
@@ -7,6 +7,7 @@ import { Upload, X } from '../../components/ui/icons'
 import { framesPerPage } from '../../domain/frameMap'
 import { useT } from '../../i18n'
 import { pageDuplicates } from '../../domain/scan/duplicates'
+import { useFileDrop } from '../shared/useFileDrop'
 
 const DOT: Record<ScanItem['status'], string> = {
   reading: 'bg-ink-3',
@@ -39,23 +40,15 @@ function focusHeadingIfLost() {
 export function ScanList() {
   const { settings, scans, selectedId, select, importScans, importing, importError, removeScan, clearScans, outputFrames, skippedDuplicates, dismissSkipped } = useScanStore()
   const duplicates = useMemo(() => (settings ? pageDuplicates(scans, outputFrames, framesPerPage(settings.grid)) : new Map()), [settings, scans, outputFrames])
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [over, setOver] = useState(false)
+  const { over, dropProps, input, open } = useFileDrop({ accept: 'image/*,.jpg,.jpeg,.png', multiple: true, onFiles: (files) => void importScans(files) })
   const t = useT()
 
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault()
-    setOver(false)
-    const files = Array.from(e.dataTransfer?.files ?? [])
-    if (files.length) void importScans(files)
-  }
-
   return (
-    <div className="flex h-full flex-col gap-3" onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
+    <div className="flex h-full flex-col gap-3" {...dropProps}>
       <button
         type="button"
         id="import-scans"
-        onClick={() => inputRef.current?.click()}
+        onClick={open}
         disabled={importing}
         className={[
           'flex h-11 items-center justify-center gap-2 rounded-full border border-dashed bg-white text-sm font-medium transition-colors disabled:opacity-35',
@@ -65,18 +58,7 @@ export function ScanList() {
         <Upload size={16} />
         {importing ? t.scan.importing : t.scan.addScans}
       </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*,.jpg,.jpeg,.png"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? [])
-          if (files.length) void importScans(files)
-          e.target.value = ''
-        }}
-      />
+      {input}
       {importError && <p className="text-sm text-danger">{describeProblem(importError, t)}</p>}
       {skippedDuplicates.length > 0 && (
         <div className="flex items-start gap-2 rounded-xl bg-warn/10 py-2 pl-3 pr-1 text-xs text-ink-2">

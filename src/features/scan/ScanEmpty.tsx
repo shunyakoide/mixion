@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type DragEvent } from 'react'
+import { useId, useState } from 'react'
 import { runScanWithoutPaper, useDemoStore } from '../../app/demo'
 import { describeDemoStep, describeProblem } from '../../app/describe'
 import { useScanStore } from '../../app/scanStore'
@@ -6,6 +6,7 @@ import { useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
 import { Scan, Spinner } from '../../components/ui/icons'
 import { useT } from '../../i18n'
+import { useFileDrop } from '../shared/useFileDrop'
 import { SettingsBar } from './SettingsBar'
 
 /** First screen of Scan: one big drop target and the three things that happen next. */
@@ -14,19 +15,11 @@ export function ScanEmpty() {
   const hasVideo = useAppStore((s) => s.info !== null)
   const demo = useDemoStore()
   const t = useT()
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [over, setOver] = useState(false)
+  const { over, dropProps, input, open } = useFileDrop({ accept: 'image/*,.jpg,.jpeg,.png', multiple: true, onFiles: (files) => void importScans(files) })
   const [showNotes, setShowNotes] = useState(false)
   const [manual, setManual] = useState(false)
   const notesId = useId()
   const manualId = useId()
-
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault()
-    setOver(false)
-    const files = Array.from(e.dataTransfer?.files ?? [])
-    if (files.length) void importScans(files)
-  }
 
   return (
     <div className="mx-auto max-w-2xl pt-4 sm:pt-8">
@@ -34,18 +27,16 @@ export function ScanEmpty() {
       <p className="mt-3 max-w-[60ch] text-pretty text-sm leading-[22px] text-ink-2">{t.scan.emptyIntro}</p>
 
       <div
-        onDragOver={(e) => { e.preventDefault(); setOver(true) }}
-        onDragLeave={() => setOver(false)}
-        onDrop={onDrop}
+        {...dropProps}
         className={['mt-8 flex min-h-[300px] flex-col items-center justify-center rounded-3xl bg-surface px-6 py-12 text-center transition-shadow', over ? 'shadow-[inset_0_0_0_2px_#0e0e0e]' : ''].join(' ')}
       >
         {importing ? <Spinner size={28} className="text-ink-3" /> : <Scan size={28} className="text-ink-3" />}
         <div className="mt-4 text-lg font-semibold">{over ? t.scan.dropToImport : t.scan.dropScans}</div>
         <div className="mt-1 text-sm text-ink-2">{t.scan.multipleFiles}</div>
-        <Button size="lg" className="mt-6 min-w-48" onClick={() => inputRef.current?.click()} disabled={importing}>
+        <Button size="lg" className="mt-6 min-w-48" onClick={open} disabled={importing}>
           {t.common.chooseFile}
         </Button>
-        <input ref={inputRef} type="file" accept="image/*,.jpg,.jpeg,.png" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length) void importScans(files); e.target.value = '' }} />
+        {input}
         {importError && <p className="mt-3 text-sm text-danger">{describeProblem(importError, t)}</p>}
       </div>
 
