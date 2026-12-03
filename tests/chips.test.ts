@@ -46,6 +46,16 @@ describe('settings chips', () => {
     expect(useAppStore.getState().fps).toBe(Number(next.textContent!.replace(' fps', '')))
   })
 
+  it('picks nothing when Tab enters a row with no chip selected, such as a custom fps', () => {
+    useAppStore.setState({ fps: 10 })
+    render(createElement(SettingsPanel))
+    const group = screen.getByRole('radiogroup', { name: 'Frame rate' })
+    act(() => group.focus())
+    expect(document.activeElement?.getAttribute('role')).toBe('radio')
+    expect(useAppStore.getState().fps).toBe(10)
+    expect(within(group).getAllByRole('radio').some(checked)).toBe(false)
+  })
+
   it('cannot be pressed while the PDF is saved', () => {
     useAppStore.setState({ status: 'saving' })
     render(createElement(SettingsPanel))
