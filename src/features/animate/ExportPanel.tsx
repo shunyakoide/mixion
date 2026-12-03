@@ -115,7 +115,8 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
       {busy ? (
         <button
           type="button"
-          onClick={cancelExport}
+          // Cancel disappears once pressed: put focus back on the export button it stopped.
+          onClick={() => { cancelExport(); document.getElementById(`export-${busy.kind}`)?.focus() }}
           className="self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink"
         >
           {t.common.cancel}
