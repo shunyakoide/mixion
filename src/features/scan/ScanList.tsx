@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type DragEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { describeProblem } from '../../app/describe'
 import { useScanStore, type ScanItem } from '../../app/scanStore'
+import { AlertDialog } from '../../components/ui/AlertDialog'
 import { Upload, X } from '../../components/ui/icons'
 import { framesPerPage } from '../../domain/frameMap'
 import { useT } from '../../i18n'
@@ -23,6 +24,16 @@ function sortByPage(scans: ScanItem[]): ScanItem[] {
     .map((s, i) => ({ s, i }))
     .sort((a, b) => (a.s.page ?? Infinity) - (b.s.page ?? Infinity) || a.i - b.i)
     .map((x) => x.s)
+}
+
+/** Focus is lost when Add scans is disabled (importing) or gone with the list (no project, last page); fall back to the heading. */
+function focusHeadingIfLost() {
+  if (document.activeElement && document.activeElement !== document.body) return
+  const heading = document.querySelector<HTMLElement>('main h1')
+  if (heading) {
+    heading.tabIndex = -1
+    heading.focus()
+  }
 }
 
 export function ScanList() {
@@ -122,13 +133,7 @@ export function ScanList() {
                   const neighbour = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector('button') ?? document.getElementById('import-scans')
                   neighbour?.focus()
                   flushSync(() => removeScan(s.id))
-                  // Focus is lost when Add scans is disabled (importing) or gone with the list (no project, last page); fall back to the heading.
-                  if (document.activeElement && document.activeElement !== document.body) return
-                  const heading = document.querySelector<HTMLElement>('main h1')
-                  if (heading) {
-                    heading.tabIndex = -1
-                    heading.focus()
-                  }
+                  focusHeadingIfLost()
                 }}
                 className={['absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full opacity-50 transition-opacity hover:opacity-100', active ? 'text-white' : 'text-ink'].join(' ')}
               >
@@ -139,16 +144,23 @@ export function ScanList() {
         })}
       </ul>
       {scans.length > 0 && (
-        <button
-          type="button"
-          onClick={() => {
-            if (window.confirm(t.scan.confirmRestart)) clearScans()
+        <AlertDialog
+          trigger={
+            <button type="button" disabled={importing} className="self-start py-2 text-[13px] text-ink-2 underline underline-offset-2 hover:text-ink disabled:opacity-35">
+              {t.scan.restart}
+            </button>
+          }
+          title={t.scan.restart}
+          description={t.scan.confirmRestart}
+          cancel={t.common.cancel}
+          action={t.scan.restartAction}
+          onAction={() => {
+            // The dialog and this button go with the pages, so focus Add scans once they have; with no manual settings the list goes too, so the heading.
+            flushSync(clearScans)
+            document.getElementById('import-scans')?.focus()
+            focusHeadingIfLost()
           }}
-          disabled={importing}
-          className="self-start py-2 text-[13px] text-ink-2 underline underline-offset-2 hover:text-ink disabled:opacity-35"
-        >
-          {t.scan.restart}
-        </button>
+        />
       )}
     </div>
   )
