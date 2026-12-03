@@ -86,6 +86,7 @@ export async function runScanWithoutPaper(): Promise<void> {
   useDemoStore.setState({ running: true, label: t().demo.preparing, error: null })
   try {
     await importPrintedPages(signal, (label) => useDemoStore.setState({ label }))
+    throwIfAborted(signal)
     useDemoStore.setState({ running: false, label: null })
   } catch (e) {
     if (signal.aborted) return
@@ -95,8 +96,8 @@ export async function runScanWithoutPaper(): Promise<void> {
 
 /** Back to the empty start page, dropping the video, the scans and everything made from them. */
 export function startOver(): void {
-  // Drop ?sample, otherwise the start page would load the sample clip again on mount.
   run.abort()
+  // Drop ?sample, otherwise the start page would load the sample clip again on mount.
   if (location.search) history.replaceState(null, '', location.pathname + location.hash)
   useScanStore.getState().reset()
   useAppStore.getState().clearVideo()
