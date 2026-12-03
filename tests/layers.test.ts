@@ -82,12 +82,13 @@ describe('src layers', () => {
   }
 
   // A store keeps codes and the screen words them, so a language switch reaches what is already shown (src/app/describe.ts).
-  it('the stores do not import i18n', () => {
+  it('the stores do not import i18n, directly or through describe.ts', () => {
     const offences: string[] = []
     for (const file of walk(join(SRC, 'app'))) {
       if (!/\bcreate</.test(readFileSync(file, 'utf8'))) continue
       for (const spec of imports(file)) {
-        if (layerOf(resolve(dirname(file), spec)) === 'i18n') offences.push(`${relative(SRC, file)} → ${spec}`)
+        const target = resolve(dirname(file), spec)
+        if (layerOf(target) === 'i18n' || relative(SRC, target) === 'app/describe') offences.push(`${relative(SRC, file)} → ${spec}`)
       }
     }
     expect(offences).toEqual([])
