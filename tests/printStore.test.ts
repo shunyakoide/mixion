@@ -125,13 +125,20 @@ describe('ensureFrames', () => {
     await a
     expect([...useAppStore.getState().frames.keys()].sort()).toEqual([1, 2, 3, 4])
   })
-  it('shows and reads a clip that fails for every page and chunk once, at the first failure', async () => {
+  it('shows and reads a clip that fails for its pages and chunks once, at the first failure, though others load in between', async () => {
     const { MediaError } = await import('../src/lib/errors')
     const stop = watchAnnouncements()
     const n = useAnnouncer.getState().alert.n
-    const requests = [[1, 2], [3, 4], [5, 6]].map((frames) => useAppStore.getState().ensureFrames(frames))
-    await untilExtract(3)
-    for (const job of pending.extracts.splice(0, 3)) job.reject(new MediaError({ code: 'frameFailed', at: job.timestamps[0] }))
+    const requests = [[1, 2], [3, 4], [5, 6], [7, 8]].map((frames) => useAppStore.getState().ensureFrames(frames))
+    await untilExtract(4)
+    const fail = (job: PendingExtract) => job.reject(new MediaError({ code: 'frameFailed', at: job.timestamps[0] }))
+    const [a, b, c, d] = pending.extracts.splice(0, 4)
+    fail(a)
+    await requests[0]
+    b.resolve(framesFor(b.timestamps))
+    await requests[1]
+    fail(c)
+    fail(d)
     await Promise.all(requests)
     stop()
     expect(useAppStore.getState().frameError).toEqual({ code: 'frameFailed', at: 0 })
