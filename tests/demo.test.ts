@@ -29,7 +29,7 @@ vi.mock('../src/lib/print/renderPage', () => ({
 }))
 
 import { startOver, useDemoStore } from '../src/app/demo'
-import { useScanStore } from '../src/app/scanStore'
+import { useScanStore, type ScanItem } from '../src/app/scanStore'
 import { useAppStore } from '../src/app/store'
 import { PrintStep } from '../src/features/print/PrintStep'
 import { useLocaleStore } from '../src/i18n'
@@ -105,6 +105,9 @@ describe('Try the sample', () => {
   })
 
   it('shows the error and keeps the focus on the button when it fails after the clip loaded', async () => {
+    // Pages the user imported before coming back to Print must survive the failed demo.
+    const mine = { id: 'mine' } as ScanItem
+    useScanStore.setState({ scans: [mine] })
     await pressTry()
     pending.fetches.shift()!()
     await settle()
@@ -117,5 +120,6 @@ describe('Try the sample', () => {
     expect(tryButton().textContent).toBe('Try the sample')
     expect(useAppStore.getState().file).toBeNull()
     expect(importScans).not.toHaveBeenCalled()
+    expect(useScanStore.getState().scans).toEqual([mine])
   })
 })

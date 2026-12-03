@@ -72,8 +72,7 @@ export async function runDemo(): Promise<void> {
     useDemoStore.setState({ running: false, label: null })
   } catch (e) {
     if (signal.aborted) return
-    // Back to the empty start page, where the button and the error are, instead of a half-made project.
-    useScanStore.getState().reset()
+    // Back to the empty start page, where the button and the error are. Scans are left alone: they may be the user's own.
     useAppStore.getState().clearVideo()
     useDemoStore.setState({ running: false, label: null, error: describeError(e) })
   }
