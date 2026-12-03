@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { describeError, t } from '../i18n'
+import { describeError, t, type Dict } from '../i18n'
 import { framesOnPage, framesPerPage } from '../domain/frameMap'
 import { pageToScanHomography, reprojectionError, type Homography } from '../domain/homography'
 import type { Corner, Point } from '../domain/layout'
@@ -400,6 +400,8 @@ async function importBatch(files: File[]): Promise<void> {
   const { set, get } = { set: useScanStore.setState, get: useScanStore.getState }
   const images = files.filter(isImageFile).sort((a, b) => compareNames(a.name, b.name))
   if (images.length === 0) {
+    // Cleared first, so the same message a second time is still a new error that is read out.
+    set({ importError: null })
     set({ importError: t().scan.errChooseImages })
     return
   }
@@ -514,4 +516,18 @@ async function reanalyze(id: string, options: { forceTurns?: number; autoRotate:
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   ;(window as unknown as { __scanStore?: typeof useScanStore }).__scanStore = useScanStore
+}
+
+/** What the QR on a scanned page said, or why it could not be used. */
+export function describeQrNote(note: QrNote, dict: Dict = t()): string {
+  switch (note.kind) {
+    case 'noQr':
+      return dict.scan.errNoQr
+    case 'notMixion':
+      return dict.scan.errNotMixionQr(note.detail)
+    case 'otherProject':
+      return dict.scan.errOtherProject(note.projectId)
+    case 'otherPrint':
+      return dict.scan.errOtherPrint
+  }
 }

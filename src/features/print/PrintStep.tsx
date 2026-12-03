@@ -86,7 +86,7 @@ export function PrintStep() {
           </Button>
           {busy && progress ? (
             <div className="flex items-center gap-3">
-              <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule-3" role="progressbar" aria-valuenow={progress.done} aria-valuemax={progress.total}>
+              <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule-3" role="progressbar" aria-label={progress.label} aria-valuemin={0} aria-valuenow={progress.done} aria-valuemax={progress.total}>
                 <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${(100 * progress.done) / Math.max(1, progress.total)}%` }} />
               </div>
               <button type="button" onClick={() => { cancelPrint(); (startedBy.current ?? document.getElementById('create-pdf'))?.focus() }} className="shrink-0 text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink">
@@ -118,7 +118,7 @@ export function PrintStep() {
         </div>
 
         {status === 'done' && lastSaved && (
-          <div className="rounded-[20px] bg-surface p-5" aria-live="polite">
+          <div className="rounded-[20px] bg-surface p-5">
             <div className="flex items-center gap-2 font-semibold">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-white">
                 <Check size={12} strokeWidth={3} />

@@ -32,7 +32,7 @@ export function ScanStep() {
         <SettingsBar />
       </div>
       {settings && outputFrames.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-full bg-surface py-2 pl-5 pr-2 text-sm" aria-live="polite">
+        <div className="flex flex-wrap items-center gap-3 rounded-full bg-surface py-2 pl-5 pr-2 text-sm">
           {allDone && (
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-white">
               <Check size={12} strokeWidth={3} />

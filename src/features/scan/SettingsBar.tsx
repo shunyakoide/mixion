@@ -31,7 +31,7 @@ export function SettingsBar() {
   return <ManualForm initial={settings} onSubmit={(s) => { setManualSettings(s); setOpen(false) }} onCancel={settings ? () => setOpen(false) : undefined} onClear={scans.length === 0 && settings ? clearSettings : undefined} />
 }
 
-function ManualForm({ initial, onSubmit, onCancel, onClear }: { initial: ProjectSettings | null; onSubmit: (s: ProjectSettings) => void; onCancel?: () => void; onClear?: () => void }) {
+export function ManualForm({ initial, onSubmit, onCancel, onClear }: { initial: ProjectSettings | null; onSubmit: (s: ProjectSettings) => void; onCancel?: () => void; onClear?: () => void }) {
   const [fps, setFps] = useState(String(initial?.fps ?? 8))
   const [gridKey, setGridKey] = useState<string>(initial ? `${initial.grid.cols}x${initial.grid.rows}` : '4x3')
   const [frames, setFrames] = useState(String(initial?.frameCount ?? 40))
@@ -41,7 +41,16 @@ function ManualForm({ initial, onSubmit, onCancel, onClear }: { initial: Project
   const t = useT()
 
   const grid = parseGrid(gridKey)
-  const valid = isValidFps(Number(fps)) && grid && Number(frames) >= 1 && Number(w) >= 2 && Number(h) >= 2
+  // Why each field is out of range, shown under the form and tied to the field with aria-describedby.
+  const errors = {
+    fps: isValidFps(Number(fps)) ? null : t.scan.invalidFps(FPS_MIN, FPS_MAX),
+    frames: Number(frames) >= 1 ? null : t.scan.atLeast(1),
+    w: Number(w) >= 2 ? null : t.scan.atLeast(2),
+    h: Number(h) >= 2 ? null : t.scan.atLeast(2),
+  }
+  const names = { fps: 'fps', frames: t.scan.totalFrames, w: t.scan.widthPx, h: t.scan.heightPx }
+  const valid = grid && !Object.values(errors).some(Boolean)
+  const check = (key: keyof typeof errors) => (errors[key] ? { 'aria-invalid': true, 'aria-describedby': `manual-${key}-error` } : {})
   const submit = () => {
     if (!valid || !grid) return
     const frameCount = Math.round(Number(frames))
@@ -64,7 +73,7 @@ function ManualForm({ initial, onSubmit, onCancel, onClear }: { initial: Project
       <div className="flex flex-wrap items-end gap-4">
         <label className={label}>
           fps
-          <input className={field} type="number" min={FPS_MIN} max={FPS_MAX} value={fps} onChange={(e) => setFps(e.target.value)} />
+          <input {...check('fps')} className={field} type="number" min={FPS_MIN} max={FPS_MAX} value={fps} onChange={(e) => setFps(e.target.value)} />
         </label>
         <label className={label}>
           {t.scan.grid}
@@ -78,15 +87,15 @@ function ManualForm({ initial, onSubmit, onCancel, onClear }: { initial: Project
         </label>
         <label className={label}>
           {t.scan.totalFrames}
-          <input className={field} type="number" min={1} value={frames} onChange={(e) => setFrames(e.target.value)} />
+          <input {...check('frames')} className={field} type="number" min={1} value={frames} onChange={(e) => setFrames(e.target.value)} />
         </label>
         <label className={label}>
           {t.scan.widthPx}
-          <input className={field} type="number" min={2} value={w} onChange={(e) => setW(e.target.value)} />
+          <input {...check('w')} className={field} type="number" min={2} value={w} onChange={(e) => setW(e.target.value)} />
         </label>
         <label className={label}>
           {t.scan.heightPx}
-          <input className={field} type="number" min={2} value={h} onChange={(e) => setH(e.target.value)} />
+          <input {...check('h')} className={field} type="number" min={2} value={h} onChange={(e) => setH(e.target.value)} />
         </label>
         <label className={label}>
           {t.scan.projectId}
@@ -106,6 +115,13 @@ function ManualForm({ initial, onSubmit, onCancel, onClear }: { initial: Project
           </Button>
         )}
       </div>
+      {(Object.keys(errors) as (keyof typeof errors)[]).map((key) =>
+        errors[key] ? (
+          <p key={key} id={`manual-${key}-error`} className="mt-2 text-[13px] text-danger">
+            {names[key]}: {errors[key]}
+          </p>
+        ) : null,
+      )}
     </div>
   )
 }

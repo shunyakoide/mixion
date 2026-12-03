@@ -22,13 +22,13 @@ export function ScanProgress({ settings }: { settings: ProjectSettings }) {
   return (
     <div className="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="whitespace-nowrap text-[13px] font-semibold">{t.scan.progressTitle}</h2>
+        <h2 id="scan-progress-title" className="whitespace-nowrap text-[13px] font-semibold">{t.scan.progressTitle}</h2>
         <span className="whitespace-nowrap text-2xl font-semibold tracking-[-0.03em] tabular-nums">
           {done}
           <span className="text-[13px] font-medium text-ink-3"> / {settings.frameCount}</span>
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-rule-2" role="progressbar" aria-valuenow={done} aria-valuemax={settings.frameCount}>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-rule-2" role="progressbar" aria-labelledby="scan-progress-title" aria-valuemin={0} aria-valuenow={done} aria-valuemax={settings.frameCount}>
         <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${pct}%` }} />
       </div>
       {missingPages.length > 0 ? (
