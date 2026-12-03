@@ -1,10 +1,11 @@
 import { announce } from '../components/ui/announce'
+import type { ProjectSettings } from '../domain/settings'
 import { t, type Dict } from '../i18n'
 import { useAnimateStore } from './animateStore'
 import { useDemoStore } from './demo'
 import { describeExportNote, describeProblem, describeQrNote } from './describe'
 import type { Problem } from './problem'
-import { useScanStore, type ScanState } from './scanStore'
+import { useScanStore } from './scanStore'
 import { useAppStore } from './store'
 
 /** Calls `say` with `next` when it is set and differs from `prev`. */
@@ -13,7 +14,7 @@ function onNew<T>(next: T | null | undefined, prev: T | null | undefined, say: (
 }
 
 /** How many frames are cut so far, or '' before any are. */
-export function framesSentence(s: Pick<ScanState, 'settings' | 'outputFrames'>, dict: Dict): string {
+export function framesSentence(s: { settings: Pick<ProjectSettings, 'frameCount'> | null; outputFrames: ReadonlyMap<number, unknown> }, dict: Dict): string {
   const cut = s.outputFrames.size
   if (!s.settings || cut === 0) return ''
   const total = s.settings.frameCount
