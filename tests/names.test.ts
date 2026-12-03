@@ -96,5 +96,12 @@ describe('header and page title', () => {
     act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
     expect(screen.queryByRole('tooltip')).toBeNull()
     expect(document.activeElement).toBe(logo)
+    // Pressing it closes the hint too.
+    act(() => { logo.blur(); logo.focus() })
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    vi.stubGlobal('confirm', () => false)
+    act(() => logo.click())
+    vi.unstubAllGlobals()
+    expect(screen.queryByRole('tooltip')).toBeNull()
   })
 })
