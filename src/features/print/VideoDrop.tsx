@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { describeProblem } from '../../app/describe'
 import { useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { Spinner, Upload } from '../../components/ui/icons'
 import { firstFileFromDrop, formatBytes, isVideoFile } from '../../lib/files'
+import { useFileDrop } from '../shared/useFileDrop'
 import { useObjectUrl } from './useObjectUrls'
 import { useT } from '../../i18n'
 
@@ -58,30 +59,11 @@ function Thumb({ file }: { file: File }) {
 
 export function VideoDrop() {
   const { file, info, probing, loadError, loadVideo } = useAppStore()
-  const inputRef = useRef<HTMLInputElement>(null)
   const t = useT()
   // Dropping a video anywhere on the page loads it, and replaces the current one if there is one.
   const dragging = usePageDrop(true, loadVideo)
-
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault()
-    const f = firstFileFromDrop(e, isVideoFile)
-    if (f) void loadVideo(f)
-  }
-
-  const input = (
-    <input
-      ref={inputRef}
-      type="file"
-      accept="video/*,.mp4,.mov,.m4v,.webm"
-      className="hidden"
-      onChange={(e) => {
-        const f = e.target.files?.[0]
-        if (f) void loadVideo(f)
-        e.target.value = ''
-      }}
-    />
-  )
+  // The outline follows `dragging` from the page-wide drop, not this target's own `over`.
+  const { dropProps, input, open } = useFileDrop({ accept: 'video/*,.mp4,.mov,.m4v,.webm', dropFilter: isVideoFile, onFiles: ([f]) => void loadVideo(f) })
 
   if (file) {
     const meta: string[] = info
@@ -94,8 +76,7 @@ export function VideoDrop() {
       : []
     return (
       <div
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={onDrop}
+        {...dropProps}
         className={['flex items-center gap-3.5 rounded-2xl bg-surface p-3 transition-shadow', dragging ? 'shadow-[inset_0_0_0_2px_#0e0e0e]' : ''].join(' ')}
       >
         <Thumb file={file} />
@@ -116,7 +97,7 @@ export function VideoDrop() {
           </div>
         </div>
         <Tooltip content={t.videoDrop.dropAnywhere}>
-          <Button variant="secondary" size="sm" className="border-0 shadow-small" onClick={() => inputRef.current?.click()} disabled={probing}>
+          <Button variant="secondary" size="sm" className="border-0 shadow-small" onClick={open} disabled={probing}>
             {dragging ? t.videoDrop.dropToReplace : t.print.replace}
           </Button>
         </Tooltip>
@@ -127,8 +108,7 @@ export function VideoDrop() {
 
   return (
     <div
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={onDrop}
+      {...dropProps}
       className={[
         'flex min-h-[300px] flex-col items-center justify-center rounded-3xl bg-surface px-6 py-12 text-center transition-shadow',
         dragging ? 'shadow-[inset_0_0_0_2px_#0e0e0e]' : '',
@@ -137,7 +117,7 @@ export function VideoDrop() {
       <Upload size={28} className="text-ink-3" />
       <div className="mt-4 text-lg font-semibold">{dragging ? t.videoDrop.dropToLoad : t.videoDrop.dropVideo}</div>
       <div className="mt-1 text-sm text-ink-2">{t.videoDrop.formats}</div>
-      <Button size="lg" className="mt-6 min-w-48" onClick={() => inputRef.current?.click()}>
+      <Button size="lg" className="mt-6 min-w-48" onClick={open}>
         {t.common.chooseFile}
       </Button>
       {input}

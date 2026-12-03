@@ -1,24 +1,16 @@
-import { useRef, useState, type DragEvent } from 'react'
 import { useAnimateStore } from '../../app/animateStore'
 import { describeProblem } from '../../app/describe'
 import { Film, Spinner, X } from '../../components/ui/icons'
-import { firstFileFromDrop, isVideoFile } from '../../lib/files'
+import { isVideoFile } from '../../lib/files'
 import { useT } from '../../i18n'
+import { useFileDrop } from '../shared/useFileDrop'
 
 /** Optional: the source video, for audio and for frames that were not scanned. */
 export function OriginalDrop() {
   const { original, originalLoading, originalError, filling, loadOriginal, clearOriginal } = useAnimateStore()
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [over, setOver] = useState(false)
+  // Stops propagation so a drop here does not reach Print's page-wide drop and replace its video.
+  const { over, dropProps, input, open } = useFileDrop({ accept: 'video/*', dropFilter: isVideoFile, stopPropagation: true, onFiles: ([f]) => void loadOriginal(f) })
   const t = useT()
-
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setOver(false)
-    const f = firstFileFromDrop(e, isVideoFile)
-    if (f) void loadOriginal(f)
-  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -39,10 +31,8 @@ export function OriginalDrop() {
       ) : (
         <button
           type="button"
-          onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setOver(true) }}
-          onDragLeave={() => setOver(false)}
-          onDrop={onDrop}
-          onClick={() => inputRef.current?.click()}
+          {...dropProps}
+          onClick={open}
           className={[
             'flex min-h-14 w-full items-center gap-3 rounded-[14px] border border-dashed bg-white px-3.5 py-2 text-left text-[13px] leading-[18px] text-ink-2 transition-colors',
             over ? 'border-ink' : 'border-[#c9c9c5] hover:border-ink-3',
@@ -52,7 +42,7 @@ export function OriginalDrop() {
           <span>{originalLoading ? t.common.loading : originalError ? <span className="text-danger">{describeProblem(originalError, t)}</span> : t.animate.originalDrop}</span>
         </button>
       )}
-      <input ref={inputRef} type="file" accept="video/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void loadOriginal(f); e.target.value = '' }} />
+      {input}
     </div>
   )
 }
