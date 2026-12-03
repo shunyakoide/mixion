@@ -47,9 +47,9 @@ It runs entirely in your browser. There is no server, no account and nothing to 
 ## Try it without a printer
 
 - **Draw digitally.** On the Print step, *Drawing digitally? Save the pages as PNG instead* downloads a zip with one 300 dpi image per page instead of the PDF. Open them in Procreate, Clip Studio or Photoshop, draw on a layer above, export each page as a flattened PNG or JPEG at the same size, and import those in Scan. The markers and the QR code are read from the image just as from a scan.
-- **Try the sample** on the first screen loads a bundled 5-second clip, renders its print pages, imports them as if they were scans, and stops at Scan so you can look at the pages before going on to Animate.
-- **Check the flow before printing: import the printed pages as they are**, a small link on the Scan step, does the same with your own video. Use it to settle on the frame rate and grid before printing.
-- Open the app with `?sample` to start with the sample clip loaded.
+- **Try the sample** on the first screen imports two bundled pages that were printed from a 3-second clip of water, drawn on and scanned, and stops at Scan so you can see how the frames were cut before going on to Animate.
+- **Check the flow before printing: import the printed pages as they are**, a small link on the Scan step, renders the print pages of your own video and imports them as if they were scans. Use it to settle on the frame rate and grid before printing.
+- Open the app with `?sample` to start on the Print step with a bundled 5-second colour-bar clip loaded.
 
 ## Requirements
 

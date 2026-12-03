@@ -468,3 +468,18 @@ describe('a real inkjet scan', () => {
     expect(distance(applyHomography(h, qrCentre), seen)).toBeLessThan(1.5 * detected.pxPerMm)
   })
 })
+
+describe('the bundled sample scans', () => {
+  // Try the sample imports these: two hand-drawn pages scanned sideways, downscaled to about 180 dpi.
+  for (const pg of [1, 2]) {
+    it(`page ${pg} reads its QR, comes upright and cuts all 12 frames`, async () => {
+      const jpeg = decodeJpeg(readFileSync(join(__dirname, `../public/sample-page-${pg}.jpg`)), { useTArray: true, formatAsRGBA: true })
+      const scan: RgbaImage = { width: jpeg.width, height: jpeg.height, data: new Uint8ClampedArray(jpeg.data.buffer, jpeg.data.byteOffset, jpeg.data.byteLength) as Uint8ClampedArray<ArrayBuffer> }
+      const cut = await cutPage(rgbaPage(scan))
+      if (!cut.qr.ok) throw new Error('QR not read')
+      expect(cut.qr.payload).toMatchObject({ p: 'xbha', pg, of: 2, n: 24, fps: 8, g: '4x3' })
+      expect(cut.rotation).toBe(270)
+      expect(cut.cells).toHaveLength(12)
+    })
+  }
+})
