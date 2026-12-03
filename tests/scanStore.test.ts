@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useScanStore, type ScanItem } from '../src/app/scanStore'
-import { firstUnusedPage } from '../src/app/mergePrepared'
+import { firstUnusedPage, statusFor } from '../src/app/mergePrepared'
 import { GRID_PRESETS } from '../src/domain/layout'
 import { createProjectSettings } from '../src/domain/settings'
 
@@ -134,5 +134,86 @@ describe('firstUnusedPage', () => {
     expect(firstUnusedPage(scans, 'me', 4)).toBe(3)
     expect(firstUnusedPage([...scans, { id: 'd', page: 3 }], 'me', 4)).toBe(null)
     expect(firstUnusedPage([{ id: 'me', page: 2 }], 'me', 4)).toBe(1)
+  })
+})
+
+describe('a hand edit', () => {
+  const applied = () => scan('a', { page: 1, pageSource: 'qr', corners: detected, detectedCorners: detected, cornerSource: 'auto', status: 'applied' })
+  it('takes an applied scan back to ready when the page is changed', () => {
+    useScanStore.setState({ settings, scans: [applied()] })
+    useScanStore.getState().setPage('a', 2)
+    expect(useScanStore.getState().scans[0].status).toBe('ready')
+  })
+  it('takes an applied scan back to ready when the detected corners are restored', () => {
+    useScanStore.setState({ settings, scans: [applied()] })
+    useScanStore.getState().restoreDetectedCorners('a')
+    expect(useScanStore.getState().scans[0].status).toBe('ready')
+  })
+  it('leaves a scan that is being read or cut busy', () => {
+    useScanStore.setState({ settings, scans: [scan('a', { status: 'detecting' }), scan('b', { page: 1, corners: detected, detectedCorners: detected, status: 'applying' })] })
+    const { setPage, setCorner, restoreDetectedCorners } = useScanStore.getState()
+    setPage('a', 2)
+    setCorner('b', 0, { x: 90, y: 90 })
+    restoreDetectedCorners('b')
+    expect(useScanStore.getState().scans.map((x) => x.status)).toEqual(['detecting', 'applying'])
+  })
+})
+
+describe('statusFor', () => {
+  it('keeps the status of a scan being read or cut, and of an applied one', () => {
+    for (const status of ['reading', 'detecting', 'applying', 'applied'] as const) {
+      expect(statusFor(scan('a', { page: 1, corners: detected, status }))).toBe(status)
+    }
+  })
+  it('works out the rest from the fields', () => {
+    expect(statusFor(scan('a', { page: 1, corners: detected, status: 'error' }))).toBe('ready')
+    expect(statusFor(scan('a', { page: 1, corners: detected, error: { code: 'chooseImages' } }))).toBe('error')
+    expect(statusFor(scan('a', { corners: detected, status: 'ready' }))).toBe('needs_corners')
+  })
+})
+
+describe('reading a page again', () => {
+  it('is refused while the page is being read or cut', async () => {
+    useScanStore.setState({ settings, scans: [scan('a', { status: 'detecting' }), scan('b', { status: 'applying' }), scan('c', { status: 'reading' })] })
+    const { redetectScan, rotateScan } = useScanStore.getState()
+    await Promise.all([redetectScan('a'), rotateScan('b'), redetectScan('c')])
+    expect(useScanStore.getState().scans.map((x) => [x.status, x.rotation, x.error])).toEqual([
+      ['detecting', 0, null],
+      ['applying', 0, null],
+      ['reading', 0, null],
+    ])
+  })
+})
+
+describe('reset', () => {
+  it('forgets the scans, the import state and the settings, typed in by hand or not', () => {
+    useScanStore.setState({
+      settings,
+      settingsSource: 'manual',
+      scans: [scan('a')],
+      selectedId: 'a',
+      outputFrames: new Map([[1, { blob: blob('f1'), source: 'scan' as const }]]),
+      importing: true,
+      importError: { code: 'chooseImages' },
+      skippedDuplicates: [{ name: 'x.jpg', sameAs: 'a.jpg' }],
+    })
+    useScanStore.getState().reset()
+    const { settings: s, settingsSource, scans, selectedId, outputFrames, importing, importError, skippedDuplicates } = useScanStore.getState()
+    expect({ s, settingsSource, scans, selectedId, frames: outputFrames.size, importing, importError, skippedDuplicates }).toEqual({
+      s: null,
+      settingsSource: null,
+      scans: [],
+      selectedId: null,
+      frames: 0,
+      importing: false,
+      importError: null,
+      skippedDuplicates: [],
+    })
+  })
+  it('clearScans forgets the same apart from settings typed in by hand', () => {
+    useScanStore.setState({ settings, settingsSource: 'manual', scans: [scan('a')], selectedId: 'a', importing: true, importError: { code: 'chooseImages' }, skippedDuplicates: [{ name: 'x.jpg', sameAs: 'a.jpg' }] })
+    useScanStore.getState().clearScans()
+    const { settings: s, settingsSource, selectedId, importing, importError, skippedDuplicates } = useScanStore.getState()
+    expect({ s, settingsSource, selectedId, importing, importError, skippedDuplicates }).toEqual({ s: settings, settingsSource: 'manual', selectedId: null, importing: false, importError: null, skippedDuplicates: [] })
   })
 })
