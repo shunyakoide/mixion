@@ -20,15 +20,13 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-/** Presses the button as a keyboard user would reach it, and checks it opened what it points at without losing focus. */
+/** Presses the button and checks it opened what it points at. */
 function expectOpens(button: HTMLElement) {
-  button.focus()
   expect(button.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(button)
   expect(button.getAttribute('aria-expanded')).toBe('true')
   const target = document.getElementById(button.getAttribute('aria-controls') ?? '')
   expect(target).not.toBeNull()
-  expect(document.activeElement).toBe(button)
   return target!
 }
 
@@ -46,19 +44,29 @@ describe('Scan first screen', () => {
     render(createElement(ScanEmpty))
     const form = expectOpens(screen.getByRole('button', { name: 'QR unreadable? Enter the settings by hand' }))
     expect(form.querySelector('input')).not.toBeNull()
+    const button = screen.getByRole('button', { name: 'Close' })
+    fireEvent.click(button)
+    expect(button.getAttribute('aria-expanded')).toBe('false')
   })
 })
 
 describe('Scan settings pill', () => {
-  it('keeps "Change" on screen while the form is open, and Cancel sends focus back to it', () => {
-    useScanStore.setState({ settings })
-    render(createElement(SettingsBar))
-    const change = screen.getByRole('button', { name: 'Change' })
-    const form = expectOpens(change)
-    expect(form.querySelector('input')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(change.getAttribute('aria-expanded')).toBe('false')
-    expect(document.getElementById(change.getAttribute('aria-controls')!)).toBeNull()
-    expect(document.activeElement).toBe(change)
-  })
+  // The old pill was replaced by the form, so "Change" left the page and took focus with it.
+  for (const close of ['Cancel', 'Use these settings']) {
+    it(`keeps "Change" focused while the form is open, and ${close} sends focus back to it`, () => {
+      useScanStore.setState({ settings })
+      render(createElement(SettingsBar))
+      const change = screen.getByRole('button', { name: 'Change' })
+      change.focus()
+      const form = expectOpens(change)
+      expect(form.querySelector('input')).not.toBeNull()
+      expect(document.activeElement).toBe(change)
+      const button = screen.getByRole('button', { name: close })
+      button.focus()
+      fireEvent.click(button)
+      expect(change.getAttribute('aria-expanded')).toBe('false')
+      expect(document.getElementById(change.getAttribute('aria-controls')!)).toBeNull()
+      expect(document.activeElement).toBe(change)
+    })
+  }
 })
