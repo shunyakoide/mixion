@@ -213,7 +213,7 @@ describe('reset', () => {
   it('clearScans forgets the same apart from settings typed in by hand', () => {
     useScanStore.setState({ settings, settingsSource: 'manual', scans: [scan('a')], selectedId: 'a', importing: true, importError: { code: 'chooseImages' }, skippedDuplicates: [{ name: 'x.jpg', sameAs: 'a.jpg' }] })
     useScanStore.getState().clearScans()
-    const { selectedId, importing, importError, skippedDuplicates } = useScanStore.getState()
-    expect({ selectedId, importing, importError, skippedDuplicates }).toEqual({ selectedId: null, importing: false, importError: null, skippedDuplicates: [] })
+    const { settings: s, settingsSource, selectedId, importing, importError, skippedDuplicates } = useScanStore.getState()
+    expect({ s, settingsSource, selectedId, importing, importError, skippedDuplicates }).toEqual({ s: settings, settingsSource: 'manual', selectedId: null, importing: false, importError: null, skippedDuplicates: [] })
   })
 })

@@ -25,6 +25,8 @@ describe('decidePage', () => {
   })
   it('stops after 2 for a page of another project', () => {
     expect(decide(scan({ page: 1, pageSource: 'order' }), qrOf(1), 1, { otherProject: true })).toEqual({ page: null, pageSource: null })
+    // Ahead of rule 3: a page of another project whose code stopped reading keeps no page from it.
+    expect(decide(scan({ page: 2, pageSource: 'qr', qr: buildQrPayload(settings, 2) }), noQr, 1, { otherProject: true })).toEqual({ page: null, pageSource: null })
   })
   it('3. keeps the page of an earlier QR read when this read found none, ahead of the markers', () => {
     expect(decide(scan({ page: 2, pageSource: 'qr', qr: buildQrPayload(settings, 2) }), noQr, 1)).toEqual({ page: 2, pageSource: 'qr' })
