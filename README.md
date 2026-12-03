@@ -5,7 +5,7 @@
 <h1 align="center">Mixion</h1>
 
 <p align="center">
-  Print the frames of a video on paper, draw on them, scan them back, and get an animation.
+  Mixed media animation. You draw, Mixion does the rest.
 </p>
 
 <p align="center">
@@ -24,19 +24,19 @@
   </tr>
 </table>
 
-Mixed media animation is drawing or collaging over the frames of a real video, one by one, on paper. The drawing is the fun part. Splitting the video into frames, laying them out for printing, cutting the scans up again and putting them back in order is not. Mixion does that part.
+Mixed media animation is drawing or collaging over the frames of a video, one by one, on paper. The drawing is the fun part. Splitting the video into frames, laying them out for printing, cutting the scans up again and putting them back in order is not. Mixion does that part.
 
-It runs entirely in your browser. There is no server, no account and nothing to install, and nothing you load is uploaded anywhere. Every printed page carries a QR code with the project settings, so you can close the tab, come back next week with your scans, and carry on from the Scan step on any machine.
+It runs entirely in your browser. There is no server, no account and nothing to install, and nothing you load is uploaded anywhere. Every printed page carries a QR code with the project settings, so you can close the tab, come back next week with your scans, and carry on from the Scan step on any machine: *Import scanned pages* on the first screen starts there without the video.
 
 ## How it works
 
-**1. Print.** Drop a video, choose the frame rate and how many frames go on each page, and save the PDF. Vertical videos get portrait pages.
+**1. Print.** Choose or drop a video on the first screen, pick the frame rate and how many frames go on each page, and save the PDF. The motion preview plays the frames at the chosen rate, so you can see how choppy it will look before printing. Vertical videos get portrait pages.
 
-<img src="docs/images/print.webp" width="800" alt="The Print step: the loaded video, frame rate and grid options, and a preview of the two pages">
+<img src="docs/images/print.webp" width="800" alt="The Print step with the sample clip: frame rate and grid options, the motion preview, and the first two of the four print pages">
 
 **2. Draw.** Print on A4 and draw, paint or paste on the frames. Keep the four corner markers and the QR code clean, and do not cut the pages apart.
 
-**3. Scan.** Scan each page (300 dpi is plenty) and import the files. Mixion reads the page number and settings from the QR code, finds the corner markers, straightens the page and cuts out every frame. Crooked or sideways scans are fine, and so is a phone photo. If a corner was not found, click it.
+**3. Scan.** Scan each page (300 dpi is plenty) and import the files. Mixion reads the page number and settings from the QR code, finds the corner markers, straightens the page and cuts out every frame. Crooked or sideways scans are fine, and so is a phone photo. If a corner was not found, click it, or press Enter on it and move it with the arrow keys. If the QR code cannot be read, *QR unreadable? Enter the settings by hand* takes them from you instead.
 
 <img src="docs/images/scan.webp" width="800" alt="The Scan step: two imported pages, all 24 frames cut, with the detected corners and the frame boxes drawn over the scan">
 
@@ -56,7 +56,7 @@ It runs entirely in your browser. There is no server, no account and nothing to 
 - A browser with WebCodecs: Chrome or Edge 94 or later, Safari 16.4 or later, or Firefox 130 or later. On iPhone, Safari runs the Scan and Animate steps and saves GIFs; MP4 export there has not been tested yet. Older browsers get a message instead of the app. The save dialog for PDF, MP4 and GIF exists only in Chrome and Edge; other browsers put the file in Downloads.
 - A printer for A4 paper and a scanner, or a phone camera.
 
-The interface is in English and Japanese. The app stores only the chosen language and the export settings (size, quality, GIF width) in the browser.
+The interface is in English and Japanese, and works from the keyboard: the option chips are picked with the arrow keys. The app stores only the chosen language and the export settings (size, quality, GIF width) in the browser.
 
 ## Development
 
@@ -67,7 +67,7 @@ npm install
 npm run dev
 ```
 
-`npm test` runs the unit tests, `npm run lint` runs oxlint, and `npm run build` type-checks and builds. How the code is organised, the dev-only hooks for faking scans, and how the site is deployed are described in [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests are welcome, in English or Japanese.
+`npm test` runs the unit tests, `npm run lint` runs oxlint, and `npm run build` type-checks and builds. How the code is organised, the dev-only hooks for faking scans, and how the site is deployed are described in [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests are welcome, in English or Japanese. Please follow the [code of conduct](CODE_OF_CONDUCT.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

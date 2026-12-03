@@ -6,7 +6,7 @@ Thanks for your interest in Mixion. Issues and pull requests are welcome, in Eng
 
 Scans are where most things go wrong. When a page does not import cleanly, please include:
 
-- the browser and its version (Chrome and Edge are supported)
+- the browser and its version (Chrome and Edge 94+, Safari 16.4+ and Firefox 130+ are supported)
 - the scanner or phone used, the scan resolution, and whether the page was fed portrait or landscape
 - the scanned image itself if you can share it, or a note on which corners were not found
 - what the app said (the status under the page thumbnail, and any message in the corner picker)
@@ -22,7 +22,7 @@ npm test
 npm run lint
 ```
 
-Node 24 is required (see `.node-version`). CI runs lint, tests and a production build on every pull request.
+Node 24 is required (see `.node-version`). CI runs lint, tests and a production build on every pull request. CodeQL code scanning also runs on the repository, and Dependabot keeps the SHA-pinned GitHub Actions current (npm packages get security updates only).
 
 A few conventions:
 
@@ -47,7 +47,7 @@ src/
   workers/     the warp Web Worker and its pool
   app/         zustand stores (store = Print, scanStore = Scan, animateStore = Animate, exportStore = export options), the page-placement rules (mergePrepared), header stepper, hooks, the sample run and dev helpers
   features/    the print / scan / animate screens: React components and their hooks only; shared/ holds the frame Player used by Print and Animate
-  components/  Button / Chip / icons / logo
+  components/  ui/: Button, and the chip group, Switch, AlertDialog, Tooltip and ProgressBar built on Radix Primitives; icons, the logo and the screen-reader announcer
   i18n/        en (source) and ja dictionaries, locale switch
 tests/         vitest, flat, one file per source module or scenario; fixtures/ holds a real inkjet scan
 ```
@@ -55,7 +55,7 @@ tests/         vitest, flat, one file per source module or scenario; fixtures/ h
 | Area | Built with | Used for |
 |---|---|---|
 | Build | Vite 8, TypeScript 6, Node 24 | dev server, type check, production build |
-| UI | React 19, Tailwind CSS v4 | the screens; design tokens live in `@theme` in `src/index.css` |
+| UI | React 19, Tailwind CSS v4, Radix Primitives | the screens; design tokens live in `@theme` in `src/index.css`; switches, chip groups, the confirm dialog, tooltips and progress bars come from Radix |
 | Type | Instrument Sans, Noto Sans JP, JetBrains Mono, Space Grotesk (Google Fonts) | text, Japanese, numbers/IDs/file names, the wordmark |
 | State | zustand | stores for Print, Scan, Animate, export options, the sample run and the locale; only the export options and the locale are persisted (localStorage) |
 | Video | WebCodecs via mediabunny | in-browser decoding (frame extraction) and MP4 encoding (H.264 + original audio) |
