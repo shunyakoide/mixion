@@ -38,11 +38,15 @@ vi.mock('../src/lib/video/decode', () => {
 vi.mock('../src/lib/print/buildPdf', () => ({ buildPrintPdf: () => Promise.resolve(new Uint8Array([1, 2, 3])) }))
 vi.mock('../src/lib/print/renderPage', () => ({ renderPageToBlob: () => Promise.resolve({ blob: new Blob(['png']) }) }))
 /** What the save dialog answers. */
-const save: { result: 'saved' | 'cancelled' } = { result: 'cancelled' }
+const save: { result: 'saved' | 'cancelled'; whileOpen?: () => void } = { result: 'cancelled' }
+const answer = () => {
+  save.whileOpen?.()
+  return Promise.resolve(save.result)
+}
 vi.mock('../src/lib/files', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/lib/files')>()),
-  saveBlob: () => Promise.resolve(save.result),
-  saveAsZip: () => Promise.resolve(save.result),
+  saveBlob: () => answer(),
+  saveAsZip: () => answer(),
 }))
 
 import { watchAnnouncements } from '../src/app/announcements'
@@ -61,6 +65,7 @@ const clip = () => new File(['x'], 'clip.mp4', { type: 'video/mp4' })
 beforeEach(async () => {
   pending.extracts = []
   save.result = 'cancelled'
+  save.whileOpen = undefined
   useAppStore.getState().clearVideo()
   useAppStore.setState({ fps: 8, gridKey: '2x2' })
   await useAppStore.getState().loadVideo(clip())
@@ -184,9 +189,13 @@ describe('the saved record', () => {
     expect(useAppStore.getState().lastSaved).toMatch(/-png\.zip$/)
   })
   it.each(['pdf', 'png'] as const)('keeps no record of a %s save cancelled in the dialog', async (kind) => {
-    await saved(kind)
     save.result = 'cancelled'
+    // Put a record in place while the dialog is open, so only the cancel can clear it.
+    save.whileOpen = () => useAppStore.setState({ lastSaved: 'old.pdf', savedKind: 'pdf', pdfError: { code: 'loadVideoFirst' } })
     const done = kind === 'pdf' ? useAppStore.getState().createPdf() : useAppStore.getState().createPngPages()
+    await untilExtract()
+    const job = pending.extracts.shift()!
+    job.resolve(framesFor(job.timestamps))
     await done
     expect(useAppStore.getState()).toMatchObject({ ...unsaved, progress: null })
   })
