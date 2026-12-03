@@ -14,6 +14,8 @@ import { GitHub } from './components/ui/icons'
 import { missingFeatures } from './lib/support'
 
 const REPO_URL = 'https://github.com/shunyakoide/mixion'
+/** The first screen keeps the title in index.html, which says what Mixion is; the later steps say where you are. */
+const HOME_TITLE = document.title
 
 export default function App() {
   const step = useAppStore((s) => s.step)
@@ -21,6 +23,9 @@ export default function App() {
   const goHome = useStartOver()
   const missing = useMemo(() => missingFeatures(), [])
   useUnloadGuard()
+  useEffect(() => {
+    document.title = step === 'print' ? HOME_TITLE : `${t.steps[step]} — Mixion`
+  }, [step, t])
   const mainRef = useRef<HTMLElement>(null)
   const shownStep = useRef(step)
   // A new step replaces the whole screen, so the focused control is gone; move focus to the new screen's heading so keyboard and screen reader users land on it.
@@ -40,6 +45,7 @@ export default function App() {
             type="button"
             onClick={goHome}
             title={t.header.home}
+            aria-label={`mixion, ${t.header.home}`}
             className="flex shrink-0 items-center gap-[5px] rounded-md font-logo text-xl font-bold leading-none tracking-[-0.04em] transition-opacity hover:opacity-70 sm:text-2xl"
           >
             <Logo size={24} />

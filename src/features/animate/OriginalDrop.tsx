@@ -21,7 +21,7 @@ export function OriginalDrop() {
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold tracking-[0.02em]">{t.animate.originalOptional}</span>
+      <h2 className="text-[13px] font-semibold tracking-[0.02em]">{t.animate.originalOptional}</h2>
       {original ? (
         <div className="flex h-14 items-center gap-3 rounded-[14px] border border-rule-2 bg-white pl-3.5 pr-1.5">
           <Film size={18} className="shrink-0 text-ink-3" />
