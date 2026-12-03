@@ -3,7 +3,7 @@ import { loadSampleOnOpen, runDemo, useDemoStore } from '../../app/demo'
 import { describeDemoStep, describeProblem } from '../../app/describe'
 import { deriveSettings, useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
-import { ArrowRight, Check, Scan, Spinner } from '../../components/ui/icons'
+import { ArrowRight, Check, ChevronRight, Download, Pencil, Printer, Scan, Spinner } from '../../components/ui/icons'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { useT } from '../../i18n'
 import { FpsPreview } from './FpsPreview'
@@ -34,19 +34,11 @@ export function PrintStep() {
   if (!file || demoStarted) {
     return (
       <div className="mx-auto max-w-2xl pt-4 sm:pt-8">
-        {/* auto-phrase keeps Japanese words such as ミックスドメディア whole when the heading wraps. */}
-        <h1 className="text-[32px] font-semibold leading-9 tracking-[-0.03em] [word-break:auto-phrase]">{t.print.title}</h1>
-        <p className="mt-3 max-w-[60ch] text-sm leading-[22px] text-ink-2">{t.print.intro}</p>
-        <ol aria-label={t.print.flowLabel} className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
-          {t.print.flow.map((step, i) => (
-            <li key={step} className="flex gap-2 text-[13px] leading-[18px] text-ink-2">
-              <span className="font-mono font-medium text-ink" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-4 text-[13px] leading-[18px] text-ink-3">{t.print.privacy}</p>
-        <div className="mt-8">
+        {/* auto-phrase keeps Japanese words such as ミックスドメディア whole when the heading wraps; balance avoids a short last line. */}
+        <h1 className="text-[32px] font-semibold leading-9 tracking-[-0.03em] [word-break:auto-phrase] text-balance">{t.print.title}</h1>
+        <FlowSteps steps={t.print.flow} label={t.print.flowLabel} />
+        <div className="mt-10">
+          <h2 className="mb-3 text-[15px] font-semibold">{t.print.startLabel}</h2>
           <VideoDrop />
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -153,5 +145,28 @@ export function PrintStep() {
         <PagePreview />
       </div>
     </div>
+  )
+}
+
+const FLOW_ICONS = [Printer, Pencil, Scan, Download]
+
+function FlowSteps({ steps, label }: { steps: string[]; label: string }) {
+  // role="list": Safari drops list semantics from an <ol> with list-style: none.
+  return (
+    <ol role="list" aria-label={label} className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+      {steps.map((step, i) => {
+        const Icon = FLOW_ICONS[i]
+        return (
+          <li key={step} className="relative flex flex-col items-center gap-2 text-center">
+            {/* Centred in the 16px gap between columns. */}
+            {i > 0 && <ChevronRight size={16} className="absolute -left-2 top-4 hidden -translate-x-1/2 text-ink-3 sm:block" />}
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-rule-3 text-ink">
+              <Icon size={22} strokeWidth={1.75} />
+            </span>
+            <span className="text-[13px] leading-[18px] text-ink-2">{step}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
