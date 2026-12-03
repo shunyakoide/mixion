@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { watchAnnouncements } from '../src/app/announcements'
 import { useAnimateStore } from '../src/app/animateStore'
 import { useDemoStore } from '../src/app/demo'
-import { useScanStore } from '../src/app/scanStore'
+import { useScanStore, type ScanItem } from '../src/app/scanStore'
 import { useAppStore } from '../src/app/store'
 import { Announcer } from '../src/components/ui/Announcer'
 import { useAnnouncer } from '../src/components/ui/announce'
@@ -18,6 +18,14 @@ import { createProjectSettings } from '../src/domain/settings'
 import { ManualForm } from '../src/features/scan/SettingsBar'
 import { useLocaleStore } from '../src/i18n'
 import { en } from '../src/i18n/en'
+
+function scan(id: string, over: Partial<ScanItem> = {}): ScanItem {
+  return {
+    id, file: new File([''], `${id}.jpg`, { type: 'image/jpeg' }), name: `${id}.jpg`, url: `blob:${id}`, width: 2480, height: 3508,
+    qr: null, qrRect: null, qrNote: null, page: null, pageSource: null, corners: {}, cornerSource: null, missingCorners: [], detectedCorners: {},
+    status: 'needs_corners', error: null, fitError: null, rotation: 0, hash: null, ...over,
+  }
+}
 
 /** What the Announcer's region with this role holds now. */
 const region = (role: 'status' | 'alert') => useAnnouncer.getState()[role].text
@@ -94,13 +102,47 @@ describe('MP4 and GIF export', () => {
 describe('Scan import', () => {
   const settings = createProjectSettings({ projectId: 'test', fps: 8, grid: GRID_PRESETS['2x2'], dims: { width: 640, height: 360 }, duration: 1 })
 
-  it('reads the start, and at the end what is left to do and how many frames are cut', () => {
-    useScanStore.setState({ importing: true })
+  const frames = (n: number) => new Map(Array.from({ length: n }, (_, i) => [i + 1, { blob: new Blob([]), source: 'scan' as const }]))
+
+  it('reads the start once, nothing per page, and at the end what is left to do and how many frames are cut', () => {
+    useScanStore.setState({ importing: true, settings, scans: [scan('a'), scan('b', { status: 'error' }), scan('c', { status: 'applied' })] })
     expect(region('status')).toBe(en.scan.importStarted)
-    const outputFrames = new Map([1, 2, 3, 4].map((f) => [f, { blob: new Blob([]), source: 'scan' as const }]))
-    useScanStore.setState({ settings, outputFrames })
+    const n = useAnnouncer.getState().status.n
+    useScanStore.setState({ outputFrames: frames(2) })
+    useScanStore.setState({ outputFrames: frames(4) })
+    expect(useAnnouncer.getState().status.n).toBe(n)
+    useScanStore.setState({ skippedDuplicates: [{ name: 'c2.jpg', sameAs: 'c.jpg' }] })
     useScanStore.setState({ importing: false })
-    expect(region('status')).toBe(`${en.scan.importDone(0, 0)} ${en.scan.partialDone(4, 8)}`)
+    expect(useAnnouncer.getState().status.n).toBe(n + 1)
+    expect(region('status')).toBe(`${en.scan.importDone(1, 1)} ${en.scan.duplicateSkipped(1)} ${en.scan.partialDone(4, 8)}`)
+  })
+
+  it('reads frames cut by hand after the import', () => {
+    useScanStore.setState({ settings, scans: [scan('a')], outputFrames: frames(4) })
+    expect(region('status')).toBe(en.scan.partialDone(4, 8))
+    useScanStore.setState({ outputFrames: frames(8) })
+    expect(region('status')).toBe(en.scan.allDone(8))
+  })
+
+  it('does not call an import stopped by Start over finished', () => {
+    useScanStore.setState({ importing: true, scans: [scan('a')] })
+    const n = useAnnouncer.getState().status.n
+    useScanStore.getState().reset()
+    expect(useAnnouncer.getState().status.n).toBe(n)
+  })
+
+  it("reads the open page's error and QR warning when they appear, not when another page is opened", () => {
+    useScanStore.setState({ settings, scans: [scan('a'), scan('b', { error: 'old', qrNote: { kind: 'noQr' }, pageSource: 'order' })], selectedId: 'a' })
+    const n = useAnnouncer.getState().alert.n
+    useScanStore.setState({ selectedId: 'b' })
+    expect(useAnnouncer.getState().alert.n).toBe(n)
+    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, error: 'cut failed' } : x)) }))
+    expect(region('alert')).toBe('cut failed')
+    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, qrNote: { kind: 'otherProject', projectId: 'XYZ' } } : x)) }))
+    expect(region('alert')).toBe(en.scan.errOtherProject('XYZ'))
+    // A page placed by its markers shows the note greyed, as a remark, so it is not read as an error.
+    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, pageSource: 'marker', qrNote: { kind: 'otherPrint' } } : x)) }))
+    expect(region('alert')).toBe(en.scan.errOtherProject('XYZ'))
   })
 
   it('reads a wrong file type as an alert, from the real import', async () => {

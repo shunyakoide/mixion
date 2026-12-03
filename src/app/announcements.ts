@@ -39,14 +39,15 @@ export function watchAnnouncements(): () => void {
       const dict = t()
       const frames = !s.settings || s.outputFrames.size === 0 ? '' : s.outputFrames.size >= s.settings.frameCount ? dict.scan.allDone(s.settings.frameCount) : dict.scan.partialDone(s.outputFrames.size, s.settings.frameCount)
       if (s.importing && !prev.importing) announce(dict.scan.importStarted)
-      else if (!s.importing && prev.importing) {
+      // `reset` (Start over) also clears `importing`, with the list emptied: that is not a finished import.
+      else if (!s.importing && prev.importing && s.scans.length > 0) {
         const count = (status: string) => s.scans.filter((x) => x.status === status).length
-        announce([dict.scan.importDone(count('needs_corners'), count('error')), frames].join(' ').trim())
+        const skipped = s.skippedDuplicates.length > 0 ? dict.scan.duplicateSkipped(s.skippedDuplicates.length) : ''
+        // One sentence for the whole import, so nothing said during it is cut off by what follows.
+        announce([dict.scan.importDone(count('needs_corners'), count('error')), skipped, frames].filter(Boolean).join(' '))
       } else if (!s.importing && s.outputFrames.size > prev.outputFrames.size) announce(frames)
       onNew(s.importError, prev.importError, alert)
-      if (s.skippedDuplicates.length > 0 && s.skippedDuplicates !== prev.skippedDuplicates) announce(dict.scan.duplicateSkipped(s.skippedDuplicates.length))
-      // Only the open page shows its error and QR note, so only the open page's are read, when they change while it is open.
-      if (s.selectedId !== prev.selectedId) return
+      // Only the open page shows its error and QR note, so only the open page's are read, when they change; opening a page reads nothing.
       const open = s.scans.find((x) => x.id === s.selectedId)
       const before = prev.scans.find((x) => x.id === s.selectedId)
       if (!open || !before) return
