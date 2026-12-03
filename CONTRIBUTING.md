@@ -39,8 +39,8 @@ A few conventions:
 ```
 src/
   domain/      page layout (mm), frame mapping, homography, markers, QR settings, the page painter (what goes where on a printed page) and the QR encoder. Pure TS, covered by vitest
-  domain/scan/ the pure half of the scan pipeline: QR reading, marker detection, orientation, warp, duplicate handling
-  lib/         browser adapters over domain: file save (File System Access API with download fallback), store-only zip writer, image/bitmap utils, the page QR reader, error codes, feature detection, timing, frame cache
+  domain/scan/ the pure half of the scan pipeline: reading a page (the order of QR, turning and markers, in readPage), QR reading, marker detection, orientation, warp, duplicate handling
+  lib/         browser adapters over domain: file save (File System Access API with download fallback), store-only zip writer, image/bitmap utils, the page QR reader, the decoded page readPage works on (bitmapPage), error codes, feature detection, timing, frame cache
   lib/print/   the page painter's two backends (canvas, pdf-lib), the PDF builder and the page-to-PNG renderer
   lib/video/   decoding and MP4/GIF encoding on WebCodecs (mediabunny); extractMissing is the one frame-filling routine behind the preview, the print run and Animate
   workers/     the warp Web Worker and its pool

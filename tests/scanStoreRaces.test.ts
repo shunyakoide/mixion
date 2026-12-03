@@ -8,31 +8,37 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const pending: { bitmaps: (() => void)[]; warps: ((blobs: Blob[]) => void)[]; hashes: (() => void)[] } = { bitmaps: [], warps: [], hashes: [] }
 /** When set, each file's hash waits in `pending.hashes` until the test lets it through. */
 let holdHashes = false
-const fakeBitmap = { width: 2480, height: 3508, close: () => undefined }
 /** What every QR read returns; tests swap it for a real page. */
 let qrRead: QrRead = { ok: false, failure: { kind: 'noQr' }, text: null, tried: [] }
 
-vi.mock('../src/lib/image', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/lib/image')>()),
-  loadBitmap: () => new Promise<typeof fakeBitmap>((resolve) => pending.bitmaps.push(() => resolve(fakeBitmap))),
-  bitmapToRgba: () => ({ width: 4, height: 4, data: new Uint8ClampedArray(64) }),
-  rotateBitmap: (bitmap: { width: number; height: number }, quarterTurns: number) =>
-    Promise.resolve(quarterTurns % 2 === 1 ? { blob: new Blob(['turned'], { type: 'image/jpeg' }), width: bitmap.height, height: bitmap.width } : { blob: new Blob(['same']), width: bitmap.width, height: bitmap.height }),
-  isImageFile: () => true,
+/** A decoded page of `blob`: tiny blank pixels, `qrRead` for its QR, and a turn that re-encodes as `turned`. */
+function fakePage(blob: Blob, width = 2480, height = 3508): BitmapPage {
+  return {
+    blob,
+    width,
+    height,
+    rgba: () => ({ width: 4, height: 4, data: new Uint8ClampedArray(64) }),
+    readQr: () => qrRead,
+    turn: (quarterTurns) =>
+      Promise.resolve(quarterTurns % 2 === 1 ? fakePage(new Blob(['turned'], { type: 'image/jpeg' }), height, width) : fakePage(new Blob(['same']), width, height)),
+    close: () => undefined,
+  }
+}
+
+// Decoding a page waits until the test lets it through.
+vi.mock('../src/lib/bitmapPage', () => ({
+  openPage: (blob: Blob) => new Promise<BitmapPage>((resolve) => pending.bitmaps.push(() => resolve(fakePage(blob)))),
 }))
 vi.mock('../src/workers/warpPool', () => ({
   warmUpWarpPool: () => undefined,
   warpCells: () => new Promise<Blob[]>((resolve) => pending.warps.push(resolve)),
-}))
-vi.mock('../src/lib/qrPage', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/lib/qrPage')>()),
-  readPageQr: () => qrRead,
 }))
 vi.mock('../src/lib/files', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/lib/files')>()),
   hashBlob: (blob: Blob) => (holdHashes ? new Promise<string>((resolve) => pending.hashes.push(() => resolve(`hash-${blob.size}`))) : Promise.resolve(`hash-${blob.size}`)),
 }))
 
+import type { BitmapPage } from '../src/lib/bitmapPage'
 import { exportIsCurrent, type ExportRecord } from '../src/app/animateStore'
 import { useScanStore, type ScanItem } from '../src/app/scanStore'
 import { GRID_PRESETS } from '../src/domain/layout'
