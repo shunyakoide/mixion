@@ -79,6 +79,14 @@ describe('PDF and PNG save', () => {
     useDemoStore.setState({ error: { code: 'sampleLoadFailed', status: 404 } })
     expect(region('alert')).toBe(en.demo.sampleLoadFailed(404))
   })
+
+  it('does not read an error shown on screen again when the language changes', () => {
+    useAppStore.setState({ frameError: { code: 'frameFailed', at: 0.375 } })
+    const before = useAnnouncer.getState()
+    useLocaleStore.getState().setLocale('ja')
+    useAppStore.setState({ progress: null })
+    expect(useAnnouncer.getState()).toBe(before)
+  })
 })
 
 describe('MP4 and GIF export', () => {
