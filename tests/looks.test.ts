@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /** The few look classes picked from a state: the current step's underline, a locked step's fade, a scan's status dot. */
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAnimateStore } from '../src/app/animateStore'
@@ -52,5 +52,8 @@ describe('scan list dots', () => {
     expect(dot('kept.png')).toContain('bg-ok')
     expect(dot('spare.png')).toContain('bg-warn-ink')
     expect(dot('plain.png')).toContain('bg-danger')
+    // The open row stays white even when it is an unused duplicate.
+    act(() => useScanStore.setState({ selectedId: 'spare' }))
+    expect(dot('spare.png')).toContain('bg-white')
   })
 })
