@@ -131,7 +131,7 @@ function PageCard({ settings, layout, page }: { settings: ProjectSettings; layou
       <div ref={wrapRef} className="relative">
         <canvas ref={canvasRef} className="block max-w-full rounded-md bg-white shadow-page" style={{ width, height }} />
         {visible && missing && (
-          <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center px-4" aria-live="polite">
+          <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center px-4">
             {frameError ? (
               <span className="rounded-full bg-danger px-3 py-1 text-center text-xs text-white">{frameError}</span>
             ) : (
