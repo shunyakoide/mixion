@@ -124,8 +124,7 @@ export const ja: Dict = {
       ['自動で切り出し', 'QR と四隅のマーカーを読み取って、コマを元の順番に並べる'],
       ['確認', '緑の枠がずれていないか見て、Animate へ'],
     ],
-    showNotes: '描くときの注意を見る',
-    hideNotes: '描くときの注意を閉じる',
+    drawingNotes: '描くときの注意',
     manualOpen: 'QR が読めない場合: 設定を手で入力する',
     tryWithoutPaper: '印刷前に流れを確認する: 印刷ページをそのまま取り込む',
     status: {

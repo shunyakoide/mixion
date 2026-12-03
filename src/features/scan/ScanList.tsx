@@ -1,12 +1,14 @@
-import { useMemo, useRef, useState, type DragEvent } from 'react'
+import { useMemo } from 'react'
 import { flushSync } from 'react-dom'
 import { describeProblem } from '../../app/describe'
 import { useScanStore, type ScanItem } from '../../app/scanStore'
 import { AlertDialog } from '../../components/ui/AlertDialog'
+import { focusMainHeading } from '../../components/ui/focusHeading'
 import { Upload, X } from '../../components/ui/icons'
 import { framesPerPage } from '../../domain/frameMap'
 import { useT } from '../../i18n'
-import { pageDuplicates } from '../../domain/scan/duplicates'
+import { pageDuplicates, type PageDuplicate } from '../../domain/scan/duplicates'
+import { useFileDrop } from '../shared/useFileDrop'
 
 const DOT: Record<ScanItem['status'], string> = {
   reading: 'bg-ink-3',
@@ -16,6 +18,13 @@ const DOT: Record<ScanItem['status'], string> = {
   applying: 'bg-ink',
   applied: 'bg-ok',
   error: 'bg-danger',
+}
+
+/** The status dot: white on the open row, the warning color on a duplicate whose frames are not used, else the status's color. */
+function dotColor(status: ScanItem['status'], active: boolean, dup: PageDuplicate | undefined): string {
+  if (active) return 'bg-white'
+  if (dup && !dup.inUse) return 'bg-warn-ink'
+  return DOT[status]
 }
 
 /** Page order first (unknown pages last), import order within ties, so the list reads like the animation. */
@@ -29,33 +38,21 @@ function sortByPage(scans: ScanItem[]): ScanItem[] {
 /** Focus is lost when Add scans is disabled (importing) or gone with the list (no project, last page); fall back to the heading. */
 function focusHeadingIfLost() {
   if (document.activeElement && document.activeElement !== document.body) return
-  const heading = document.querySelector<HTMLElement>('main h1')
-  if (heading) {
-    heading.tabIndex = -1
-    heading.focus()
-  }
+  focusMainHeading()
 }
 
 export function ScanList() {
   const { settings, scans, selectedId, select, importScans, importing, importError, removeScan, clearScans, outputFrames, skippedDuplicates, dismissSkipped } = useScanStore()
   const duplicates = useMemo(() => (settings ? pageDuplicates(scans, outputFrames, framesPerPage(settings.grid)) : new Map()), [settings, scans, outputFrames])
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [over, setOver] = useState(false)
+  const { over, dropProps, input, open } = useFileDrop({ accept: 'image/*,.jpg,.jpeg,.png', multiple: true, onFiles: (files) => void importScans(files) })
   const t = useT()
 
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault()
-    setOver(false)
-    const files = Array.from(e.dataTransfer?.files ?? [])
-    if (files.length) void importScans(files)
-  }
-
   return (
-    <div className="flex h-full flex-col gap-3" onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
+    <div className="flex h-full flex-col gap-3" {...dropProps}>
       <button
         type="button"
         id="import-scans"
-        onClick={() => inputRef.current?.click()}
+        onClick={open}
         disabled={importing}
         className={[
           'flex h-11 items-center justify-center gap-2 rounded-full border border-dashed bg-white text-sm font-medium transition-colors disabled:opacity-35',
@@ -65,18 +62,7 @@ export function ScanList() {
         <Upload size={16} />
         {importing ? t.scan.importing : t.scan.addScans}
       </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*,.jpg,.jpeg,.png"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? [])
-          if (files.length) void importScans(files)
-          e.target.value = ''
-        }}
-      />
+      {input}
       {importError && <p className="text-sm text-danger">{describeProblem(importError, t)}</p>}
       {skippedDuplicates.length > 0 && (
         <div className="flex items-start gap-2 rounded-xl bg-warn/10 py-2 pl-3 pr-1 text-xs text-ink-2">
@@ -122,7 +108,7 @@ export function ScanList() {
                     )}
                   </span>
                 </span>
-                <span className={['h-2 w-2 shrink-0 rounded-full', active ? 'bg-white' : dup && !dup.inUse ? 'bg-warn-ink' : DOT[s.status]].join(' ')} aria-hidden />
+                <span className={['h-2 w-2 shrink-0 rounded-full', dotColor(s.status, active, dup)].join(' ')} aria-hidden />
               </button>
               <button
                 type="button"

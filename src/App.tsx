@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
 import { Steps } from './app/Steps'
 import { Unsupported } from './app/Unsupported'
-import { useAppStore } from './app/store'
+import { useAppStore, type Step } from './app/store'
 import { useStartOver } from './app/useStartOver'
 import { useUnloadGuard } from './app/useUnloadGuard'
 import { LanguageToggle } from './i18n/LanguageToggle'
@@ -11,6 +11,7 @@ import { PrintStep } from './features/print/PrintStep'
 import { ScanStep } from './features/scan/ScanStep'
 import { Logo } from './components/ui/Logo'
 import { Announcer } from './components/ui/Announcer'
+import { focusMainHeading } from './components/ui/focusHeading'
 import { watchAnnouncements } from './app/announcements'
 import { GitHub } from './components/ui/icons'
 import { Tooltip } from './components/ui/Tooltip'
@@ -20,26 +21,25 @@ const REPO_URL = 'https://github.com/shunyakoide/mixion'
 /** The first screen keeps the title in index.html, which says what Mixion is; the later steps say where you are. */
 const HOME_TITLE = document.title
 
+const STEP_SCREENS: Record<Step, ComponentType> = { print: PrintStep, scan: ScanStep, animate: AnimateStep }
+
 export default function App() {
   const step = useAppStore((s) => s.step)
   const t = useT()
   const goHome = useStartOver()
   const missing = useMemo(() => missingFeatures(), [])
+  const Screen = STEP_SCREENS[step]
   useUnloadGuard()
   useEffect(() => {
     document.title = step === 'print' ? HOME_TITLE : `${t.steps[step]} — Mixion`
   }, [step, t])
   useEffect(() => watchAnnouncements(), [])
-  const mainRef = useRef<HTMLElement>(null)
   const shownStep = useRef(step)
   // A new step replaces the whole screen, so the focused control is gone; move focus to the new screen's heading so keyboard and screen reader users land on it.
   useEffect(() => {
     if (shownStep.current === step) return
     shownStep.current = step
-    const heading = mainRef.current?.querySelector('h1')
-    if (!heading) return
-    heading.tabIndex = -1
-    heading.focus()
+    focusMainHeading()
   }, [step])
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -65,8 +65,8 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main ref={mainRef} className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
-        {missing.length > 0 ? <Unsupported missing={missing} /> : step === 'print' ? <PrintStep /> : step === 'scan' ? <ScanStep /> : <AnimateStep />}
+      <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
+        {missing.length > 0 ? <Unsupported missing={missing} /> : <Screen />}
       </main>
       <Announcer />
       {/* On phones the header has no room for the link without hiding the current step's label, so it moves down here. */}

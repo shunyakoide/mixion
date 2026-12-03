@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
-import { deriveLayout, deriveProblem, deriveSettings, useAppStore } from '../../app/store'
+import { deriveLayout, deriveProblem, deriveSettings, isPrintBusy, useAppStore } from '../../app/store'
 import { gridPresetsAround, gridPresetsFor, type GridPreset } from '../../domain/layout'
-import { FPS_MAX, FPS_MIN, FPS_PRESETS, isValidFps, MAX_PAGES } from '../../domain/settings'
+import { describeSettingsProblem } from '../../app/describe'
+import { FPS_MAX, FPS_MIN, FPS_PRESETS, isValidFps } from '../../domain/settings'
 import { Chip, ChipGroup } from '../../components/ui/Chip'
 import { ArrowRight } from '../../components/ui/icons'
 import { useT } from '../../i18n'
@@ -19,7 +20,7 @@ function LabelRow({ id, label, note }: { id: string; label: string; note: string
 
 export function SettingsPanel() {
   const { fps, gridKey, setFps, setGrid, info, projectId, status } = useAppStore()
-  const busy = status === 'extracting' || status === 'building' || status === 'saving'
+  const busy = isPrintBusy(status)
   const settings = deriveSettings({ info, fps, gridKey, projectId })
   const layout = deriveLayout(settings)
   const problem = deriveProblem({ info, fps, gridKey })
@@ -103,7 +104,7 @@ export function SettingsPanel() {
           </>
         ) : (
           <div className={problem ? 'text-sm leading-[22px] text-danger' : 'text-sm text-ink-2'}>
-            {problem === 'tooManyPages' ? t.settings.tooManyPages(MAX_PAGES) : problem === 'tooShort' ? t.settings.tooShort : t.settings.loadVideoFirst}
+            {describeSettingsProblem(problem, t)}
           </div>
         )}
       </div>
