@@ -1,0 +1,11 @@
+// Static assets only: `wrangler deploy` uploads the Vite build in dist/ as the Worker "mixion".
+{
+  "$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
+  "name": "mixion",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./dist",
+    // The app has no client-side routes, so unknown paths get a plain 404, as on GitHub Pages.
+    "not_found_handling": "none"
+  }
+}

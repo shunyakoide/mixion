@@ -26,3 +26,6 @@ dist-ssr
 
 # local outputs (print tests, exports)
 out
+
+# wrangler local state
+.wrangler

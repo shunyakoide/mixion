@@ -75,7 +75,7 @@ Use **Try the sample** on the first screen, or **Check the flow before printing:
 
 ## Deployment
 
-The `pages` job in `.github/workflows/ci.yml` publishes to GitHub Pages on every push to `main`, after lint, tests and the build have passed (Settings → Pages → Source must be "GitHub Actions"). The site is served at https://mixion.shunyakoide.com/, the custom domain set in Settings → Pages; the old `shunyakoide.github.io/mixion/` address redirects there. The build uses relative asset paths, so `npm run build && npx vite preview` reproduces it.
+The `pages` job in `.github/workflows/ci.yml` publishes to GitHub Pages on every push to `main`, after lint, tests and the build have passed (Settings → Pages → Source must be "GitHub Actions"). The site is served at https://mixion.shunyakoide.com/, the custom domain set in Settings → Pages; the old `shunyakoide.github.io/mixion/` address redirects there. The `cloudflare` job in the same workflow publishes the same build to the Cloudflare Worker `mixion` (static assets only, configured in `wrangler.jsonc`, served at https://mixion.shunyakoide.workers.dev/) and skips itself until the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets exist. The build uses relative asset paths, so `npm run build && npx vite preview` reproduces it.
 
 ## Pull requests
 
