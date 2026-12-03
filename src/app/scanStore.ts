@@ -5,10 +5,9 @@ import { pageToScanHomography, reprojectionError, type Homography } from '../dom
 import { CORNERS, type Corner, type Point } from '../domain/layout'
 import { layoutFromSettings, settingsFromQr, type ProjectSettings, type QrPayload } from '../domain/settings'
 import { cuttable, isBusy, mergePrepared, statusFor, type Prepared } from './mergePrepared'
-import { QR_QUICK_PASSES, type QrRead, type QrReadFailure } from '../domain/scan/qrRead'
-import { readPage, type ReadPageOptions } from '../domain/scan/readPage'
+import type { QrRead, QrReadFailure } from '../domain/scan/qrRead'
+import type { ReadPageOptions } from '../domain/scan/readPage'
 import { warmUpWarpPool, warpCells } from '../workers/warpPool'
-import { openPage } from '../lib/bitmapPage'
 import { compareNames, isImageFile } from '../lib/image'
 import { hashBlob } from '../lib/files'
 import { splitDuplicateFiles, type SkippedDuplicate } from '../domain/scan/duplicates'
@@ -93,9 +92,16 @@ let generation = 0
 /** Imports run one after another: a drop that lands while a batch is still being read waits for it. */
 let importQueue: Promise<void> = Promise.resolve()
 
+/** The page reader brings jsQR, which the first screen never needs; it is fetched with the first scan. */
+async function pageReader() {
+  const [{ openPage }, { readPage }, { QR_QUICK_PASSES }] = await Promise.all([import('../lib/bitmapPage'), import('../domain/scan/readPage'), import('../domain/scan/qrRead')])
+  return { openPage, readPage, QR_QUICK_PASSES }
+}
+
 /** Read the page in `file` through `readPage` and hand back what it found, with the image as it ends up. */
 async function prepareScan(file: File, settings: ProjectSettings | null, options: Omit<ReadPageOptions, 'lap'>): Promise<Prepared> {
   const lap = stopwatch(`prepare ${file.name}`)
+  const { openPage, readPage } = await pageReader()
   const opened = await openPage(file)
   lap('decode')
   const { page, ...read } = await readPage(opened, settings, { ...options, lap })
@@ -195,6 +201,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
       cutInputs,
       async () => {
         const lap = stopwatch(`apply ${item.name}`)
+        const { openPage } = await pageReader()
         const scanned = await openPage(item.file)
         const rgba = scanned.rgba()
         scanned.close()
@@ -350,6 +357,7 @@ async function importBatch(files: File[], gen: number): Promise<void> {
     const lap = stopwatch('settings pass')
     for (const file of fresh) {
       try {
+        const { openPage, QR_QUICK_PASSES } = await pageReader()
         const page = await openPage(file)
         if (generation !== gen) {
           page.close()

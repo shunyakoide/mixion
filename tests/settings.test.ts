@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { GRID_PRESETS } from '../src/domain/layout'
+import { decodeQrPayload } from '../src/domain/qrPayload'
 import { qrModules } from '../src/domain/qrEncode'
 import {
   buildQrPayload,
   createProjectSettings,
-  decodeQrPayload,
   encodeQrPayload,
   generateProjectId,
   layoutFromSettings,

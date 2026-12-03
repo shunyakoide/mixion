@@ -3,10 +3,9 @@ import { problemOf, type Problem } from './problem'
 import { framesOnPage, framesPerPage } from '../domain/frameMap'
 import { GRID_PRESETS, coerceGridPreset, type GridPreset, type Layout } from '../domain/layout'
 import { createProjectSettings, fileBaseName, generateProjectId, isValidFps, layoutFromSettings, settingsProblem, type ProjectSettings, type SettingsProblem } from '../domain/settings'
-import { buildPrintPdf } from '../lib/print/buildPdf'
 import { renderPageToBlob } from '../lib/print/renderPage'
 import { saveAsZip, saveBlob, type SaveResult } from '../lib/files'
-import { FrameExtractor, probeVideo, type VideoInfo } from '../lib/video/decode'
+import type { FrameExtractor, VideoInfo } from '../lib/video/decode'
 import { anySignal, isAbort, throwIfAborted } from '../lib/abort'
 import { extractMissing } from '../lib/video/extractMissing'
 
@@ -132,6 +131,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     void get().extractor?.dispose()
     set({ file, sample: options?.sample === true, info: null, extractor: null, probing: true, loadError: null, frames: new Map(), frameError: null, ...NOT_SAVED, projectId: generateProjectId() })
     try {
+      // mediabunny is about half the app's code; fetched when the first video arrives, not on the first screen.
+      const { probeVideo, FrameExtractor } = await import('../lib/video/decode')
       const info = await probeVideo(file)
       if (get().file !== file) return
       if (!info.canDecodeVideo) {
@@ -182,6 +183,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     printRun(async (settings, signal) => {
       const frames = await extractAllFrames(settings, signal)
       set({ status: 'building', progress: { phase: 'buildingPdf', done: 0, total: settings.pageCount } })
+      const { buildPrintPdf } = await import('../lib/print/buildPdf')
       const bytes = await buildPrintPdf({
         settings,
         getFrameImage: async (frame) => {

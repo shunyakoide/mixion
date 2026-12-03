@@ -6,9 +6,7 @@ import { fileBaseName, type ProjectSettings } from '../domain/settings'
 import { anySignal, isAbort, throwIfAborted } from '../lib/abort'
 import type { AudioNote } from '../lib/errors'
 import { saveBlob } from '../lib/files'
-import { FrameExtractor, probeVideo, type VideoInfo } from '../lib/video/decode'
-import { encodeMp4 } from '../lib/video/encode'
-import { encodeGif } from '../lib/video/gif'
+import type { FrameExtractor, VideoInfo } from '../lib/video/decode'
 import { extractMissing } from '../lib/video/extractMissing'
 
 export type FrameSource = 'scan' | 'original' | 'hold' | 'blank'
@@ -159,6 +157,7 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
     pendingOriginal = file
     set({ originalLoading: true, originalError: null, original: null, originalFrames: new Map(), filling: null })
     try {
+      const { probeVideo, FrameExtractor } = await import('../lib/video/decode')
       const info = await probeVideo(file)
       if (pendingOriginal !== file) return
       // Without a decoder the frames come from the scans alone; the audio track is copied, not decoded.
@@ -235,10 +234,12 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
       let note: ExportNote
       if (kind === 'mp4') {
         const audioFrom = withAudio ? (get().original?.file ?? null) : null
+        const { encodeMp4 } = await import('../lib/video/encode')
         const r = await encodeMp4({ frames, fps: settings.fps, width: dims.width, height: dims.height, bitrate, audioFrom, onProgress, signal })
         blob = r.blob
         note = { kind, bytes: blob.size, audioCopied: r.audioCopied, audioNote: r.audioNote }
       } else {
+        const { encodeGif } = await import('../lib/video/gif')
         blob = await encodeGif({ frames, fps: settings.fps, width: gifWidth, onProgress, signal })
         note = { kind, bytes: blob.size }
       }
