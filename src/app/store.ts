@@ -5,7 +5,7 @@ import { GRID_PRESETS, coerceGridPreset, type GridPreset, type Layout } from '..
 import { createProjectSettings, fileBaseName, generateProjectId, isValidFps, layoutFromSettings, settingsProblem, type ProjectSettings, type SettingsProblem } from '../domain/settings'
 import { buildPrintPdf } from '../lib/print/buildPdf'
 import { renderPageToBlob } from '../lib/print/renderPage'
-import { saveAsZip, saveBlob } from '../lib/files'
+import { saveAsZip, saveBlob, type SaveResult } from '../lib/files'
 import { FrameExtractor, probeVideo, type VideoInfo } from '../lib/video/decode'
 import { anySignal, isAbort, throwIfAborted } from '../lib/abort'
 import { extractMissing } from '../lib/video/extractMissing'
@@ -14,6 +14,11 @@ export type Step = 'print' | 'scan' | 'animate'
 export const STEP_ORDER: readonly Step[] = ['print', 'scan', 'animate']
 
 type PrintStatus = 'idle' | 'extracting' | 'building' | 'saving' | 'done'
+
+/** True while a PDF or PNG save is running. */
+export function isPrintBusy(status: PrintStatus): boolean {
+  return status === 'extracting' || status === 'building' || status === 'saving'
+}
 
 /** The phase of a PDF or PNG save; its name is in the dictionary under `app`. */
 export type PrintPhase = 'extractingFrames' | 'buildingPdf' | 'renderingPages'
@@ -67,7 +72,6 @@ export interface AppState extends PrintSlice, Actions {
   step: Step
 }
 
-/** Settings derived from the current print inputs, or null until a video is loaded. */
 /** Why the loaded video cannot be printed with the current fps and grid; null when it can or when nothing is loaded. */
 export function deriveProblem(s: Pick<AppState, 'info' | 'fps' | 'gridKey'>): SettingsProblem | null {
   if (!s.info || !isValidFps(s.fps)) return null
@@ -75,6 +79,7 @@ export function deriveProblem(s: Pick<AppState, 'info' | 'fps' | 'gridKey'>): Se
   return settingsProblem({ fps: s.fps, grid: GRID_PRESETS[coerceGridPreset(s.gridKey, dims)], duration: s.info.duration })
 }
 
+/** Settings derived from the current print inputs, or null until a video is loaded. */
 export function deriveSettings(s: Pick<AppState, 'info' | 'fps' | 'gridKey' | 'projectId'>): ProjectSettings | null {
   if (!s.info || !isValidFps(s.fps)) return null
   const dims = { width: s.info.width, height: s.info.height }
@@ -100,6 +105,9 @@ let source = new AbortController()
 /** The PDF or PNG run in progress, for the Cancel button. */
 let job: AbortController | null = null
 
+/** No save on record and no save error: what every change to the print inputs, and every new run, starts from. */
+const NOT_SAVED = { status: 'idle', pdfError: null, lastSaved: null, savedKind: null } as const satisfies Partial<PrintSlice>
+
 export const useAppStore = create<AppState>((set, get) => ({
   step: 'print',
   file: null,
@@ -113,11 +121,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   projectId: generateProjectId(),
   frames: new Map(),
   frameError: null,
-  status: 'idle',
+  ...NOT_SAVED,
   progress: null,
-  pdfError: null,
-  lastSaved: null,
-  savedKind: null,
 
   setStep: (step) => set({ step }),
 
@@ -125,7 +130,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     source.abort()
     source = new AbortController()
     void get().extractor?.dispose()
-    set({ file, sample: options?.sample === true, info: null, extractor: null, probing: true, loadError: null, frames: new Map(), frameError: null, status: 'idle', pdfError: null, lastSaved: null, savedKind: null, projectId: generateProjectId() })
+    set({ file, sample: options?.sample === true, info: null, extractor: null, probing: true, loadError: null, frames: new Map(), frameError: null, ...NOT_SAVED, projectId: generateProjectId() })
     try {
       const info = await probeVideo(file)
       if (get().file !== file) return
@@ -143,16 +148,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   clearVideo: () => {
     source.abort()
     void get().extractor?.dispose()
-    set({ file: null, sample: false, info: null, extractor: null, probing: false, loadError: null, frames: new Map(), frameError: null, status: 'idle', progress: null, pdfError: null, lastSaved: null, savedKind: null })
+    set({ file: null, sample: false, info: null, extractor: null, probing: false, loadError: null, frames: new Map(), frameError: null, ...NOT_SAVED, progress: null })
   },
 
   setFps: (fps) => {
     if (fps === get().fps) return
-    set({ fps, frames: new Map(), frameError: null, status: 'idle', pdfError: null, lastSaved: null, savedKind: null })
+    set({ fps, frames: new Map(), frameError: null, ...NOT_SAVED })
   },
 
-  setGrid: (gridKey) => set({ gridKey, status: 'idle', pdfError: null, lastSaved: null, savedKind: null }),
-
+  setGrid: (gridKey) => set({ gridKey, ...NOT_SAVED }),
 
   ensureFrames: async (frameNumbers) => {
     const { file, fps, frames, extractor } = get()
@@ -195,8 +199,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const result = await saveBlob(new Blob([pdfBuffer], { type: 'application/pdf' }), filename, 'application/pdf')
       // The video went away during the dialog: nothing to record the save against.
       throwIfAborted(signal)
-      if (result === 'cancelled') set({ status: 'idle', lastSaved: null, savedKind: null })
-      else set({ status: 'done', lastSaved: filename, savedKind: 'pdf' })
+      recordSave(result, filename, 'pdf')
     }),
 
   createPngPages: () =>
@@ -224,8 +227,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const zipName = `${base}-png.zip`
       const result = await saveAsZip(files, zipName)
       throwIfAborted(signal)
-      if (result === 'cancelled') set({ status: 'idle', lastSaved: null, savedKind: null })
-      else set({ status: 'done', lastSaved: zipName, savedKind: 'png' })
+      recordSave(result, zipName, 'png')
     }),
 
   cancelPrint: () => job?.abort(),
@@ -259,6 +261,11 @@ async function printRun(work: (settings: ProjectSettings, signal: AbortSignal) =
   }
 }
 
+/** End a run at the save dialog: a cancelled dialog leaves no record, a save keeps its name and kind. */
+function recordSave(result: SaveResult, name: string, kind: 'pdf' | 'png'): void {
+  useAppStore.setState(result === 'cancelled' ? NOT_SAVED : { status: 'done', lastSaved: name, savedKind: kind })
+}
+
 /**
  * Longest side of the frames decoded for printing. The largest cell (A4, 2x2) is
  * about 1450 px at 300 dpi, so a 4K clip need not be decoded, encoded and embedded at full size.
@@ -282,7 +289,7 @@ async function extractAllFrames(settings: ProjectSettings, signal: AbortSignal):
   if (!extractor) throw new Error('no video loaded')
   const all = Array.from({ length: settings.frameCount }, (_, i) => i + 1)
   const set = useAppStore.setState
-  set({ status: 'extracting', progress: { phase: 'extractingFrames', done: 0, total: all.length }, pdfError: null, lastSaved: null, savedKind: null })
+  set({ ...NOT_SAVED, status: 'extracting', progress: { phase: 'extractingFrames', done: 0, total: all.length } })
   const got = await extractMissing(extractor, fps, state.frames, all, {
     signal,
     onProgress: (done, total) => set({ progress: { phase: 'extractingFrames', done, total } }),

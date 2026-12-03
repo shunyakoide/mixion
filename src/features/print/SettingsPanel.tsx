@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { deriveLayout, deriveProblem, deriveSettings, useAppStore } from '../../app/store'
+import { deriveLayout, deriveProblem, deriveSettings, isPrintBusy, useAppStore } from '../../app/store'
 import { gridPresetsAround, gridPresetsFor, type GridPreset } from '../../domain/layout'
 import { FPS_MAX, FPS_MIN, FPS_PRESETS, isValidFps, MAX_PAGES } from '../../domain/settings'
 import { Chip, ChipGroup } from '../../components/ui/Chip'
@@ -19,7 +19,7 @@ function LabelRow({ id, label, note }: { id: string; label: string; note: string
 
 export function SettingsPanel() {
   const { fps, gridKey, setFps, setGrid, info, projectId, status } = useAppStore()
-  const busy = status === 'extracting' || status === 'building' || status === 'saving'
+  const busy = isPrintBusy(status)
   const settings = deriveSettings({ info, fps, gridKey, projectId })
   const layout = deriveLayout(settings)
   const problem = deriveProblem({ info, fps, gridKey })

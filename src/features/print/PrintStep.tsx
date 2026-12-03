@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadSampleOnOpen, runDemo, useDemoStore } from '../../app/demo'
 import { describeDemoStep, describeProblem } from '../../app/describe'
-import { deriveSettings, useAppStore } from '../../app/store'
+import { deriveSettings, isPrintBusy, useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
 import { ArrowRight, Check, ChevronRight, Download, Pencil, Printer, Scan, Spinner } from '../../components/ui/icons'
 import { ProgressBar } from '../../components/ui/ProgressBar'
@@ -16,7 +16,7 @@ export function PrintStep() {
   const demo = useDemoStore()
   const t = useT()
   const settings = deriveSettings({ info, fps, gridKey, projectId })
-  const busy = status === 'extracting' || status === 'building' || status === 'saving'
+  const busy = isPrintBusy(status)
   /** The save button that started the running save: Cancel disappears once pressed, so focus goes back here. Empty after leaving Print mid-save. */
   const startedBy = useRef<HTMLButtonElement | null>(null)
   /** The sample loads a video part way through: keep this screen, and the pressed button with its focus, until the demo moves on to Scan. */

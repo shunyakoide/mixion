@@ -36,13 +36,21 @@ vi.mock('../src/lib/video/decode', () => {
   return { FrameExtractor, probeVideo: () => Promise.resolve(info) }
 })
 vi.mock('../src/lib/print/buildPdf', () => ({ buildPrintPdf: () => Promise.resolve(new Uint8Array([1, 2, 3])) }))
+vi.mock('../src/lib/print/renderPage', () => ({ renderPageToBlob: () => Promise.resolve({ blob: new Blob(['png']) }) }))
+/** What the save dialog answers. */
+const save: { result: 'saved' | 'cancelled'; whileOpen?: () => void } = { result: 'cancelled' }
+const answer = () => {
+  save.whileOpen?.()
+  return Promise.resolve(save.result)
+}
 vi.mock('../src/lib/files', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/lib/files')>()),
-  saveBlob: () => Promise.resolve('cancelled' as const),
+  saveBlob: () => answer(),
+  saveAsZip: () => answer(),
 }))
 
 import { watchAnnouncements } from '../src/app/announcements'
-import { useAppStore } from '../src/app/store'
+import { isPrintBusy, useAppStore } from '../src/app/store'
 import { useAnnouncer } from '../src/components/ui/announce'
 import { en } from '../src/i18n/en'
 
@@ -56,6 +64,8 @@ const clip = () => new File(['x'], 'clip.mp4', { type: 'video/mp4' })
 
 beforeEach(async () => {
   pending.extracts = []
+  save.result = 'cancelled'
+  save.whileOpen = undefined
   useAppStore.getState().clearVideo()
   useAppStore.setState({ fps: 8, gridKey: '2x2' })
   await useAppStore.getState().loadVideo(clip())
@@ -155,4 +165,59 @@ describe('ensureFrames', () => {
     expect(useAppStore.getState().frameError).toBeNull()
     expect(useAppStore.getState().file?.name).toBe('other.mp4')
   })
+})
+
+describe('the saved record', () => {
+  async function saved(kind: 'pdf' | 'png') {
+    save.result = 'saved'
+    const done = kind === 'pdf' ? useAppStore.getState().createPdf() : useAppStore.getState().createPngPages()
+    await untilExtract()
+    const job = pending.extracts.shift()!
+    job.resolve(framesFor(job.timestamps))
+    await done
+  }
+  const unsaved = { status: 'idle', pdfError: null, lastSaved: null, savedKind: null }
+
+  it('names the PDF that was saved', async () => {
+    await saved('pdf')
+    expect(useAppStore.getState()).toMatchObject({ status: 'done', savedKind: 'pdf' })
+    expect(useAppStore.getState().lastSaved).toMatch(/\.pdf$/)
+  })
+  it('names the PNG zip that was saved', async () => {
+    await saved('png')
+    expect(useAppStore.getState()).toMatchObject({ status: 'done', savedKind: 'png' })
+    expect(useAppStore.getState().lastSaved).toMatch(/-png\.zip$/)
+  })
+  it.each(['pdf', 'png'] as const)('keeps no record of a %s save cancelled in the dialog', async (kind) => {
+    save.result = 'cancelled'
+    // Put a record in place while the dialog is open, so only the cancel can clear it.
+    save.whileOpen = () => useAppStore.setState({ lastSaved: 'old.pdf', savedKind: 'pdf', pdfError: { code: 'loadVideoFirst' } })
+    const done = kind === 'pdf' ? useAppStore.getState().createPdf() : useAppStore.getState().createPngPages()
+    await untilExtract()
+    const job = pending.extracts.shift()!
+    job.resolve(framesFor(job.timestamps))
+    await done
+    expect(useAppStore.getState()).toMatchObject({ ...unsaved, progress: null })
+  })
+  it.each([
+    ['loading another video', () => useAppStore.getState().loadVideo(new File(['y'], 'other.mp4', { type: 'video/mp4' }))],
+    ['clearing the video', () => useAppStore.getState().clearVideo()],
+    ['changing the fps', () => useAppStore.getState().setFps(12)],
+    ['changing the grid', () => useAppStore.getState().setGrid('4x3')],
+  ])('is forgotten after %s', async (_, act) => {
+    await saved('pdf')
+    useAppStore.setState({ pdfError: { code: 'loadVideoFirst' } })
+    await act()
+    expect(useAppStore.getState()).toMatchObject(unsaved)
+  })
+})
+
+describe('isPrintBusy', () => {
+  it.each([
+    ['idle', false],
+    ['extracting', true],
+    ['building', true],
+    ['saving', true],
+    ['done', false],
+  ] as const)('%s → %s', (status, busy) => expect(isPrintBusy(status)).toBe(busy))
 })
