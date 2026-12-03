@@ -28,8 +28,9 @@ export const en = {
   },
   print: {
     title: 'Make mixed media animation from a video',
-    intro: 'Draw, paint or collage over the frames of a real video, on paper. Mixion lays the frames out for printing and turns your scanned pages back into an animation, all in this browser.',
+    intro: 'Draw, paint or collage over the frames of a video, on paper. Mixion lays the frames out for printing and turns your scanned pages back into an animation, all in this browser.',
     flowLabel: 'How it works',
+    privacy: 'Your video and drawings never leave your device.',
     flow: ['Print the frames of a video on A4', 'Draw, paint or collage on the paper', 'Scan the pages', 'Export the animation as MP4 or GIF'],
     haveDrawnTitle: 'Already have drawn pages?',
     haveDrawnBody: 'The settings are in the QR code on every page, so you can start from Scan without loading the video.',

@@ -44,6 +44,7 @@ export function PrintStep() {
             </li>
           ))}
         </ol>
+        <p className="mt-4 text-[13px] leading-[18px] text-ink-3">{t.print.privacy}</p>
         <div className="mt-8">
           <VideoDrop />
         </div>
