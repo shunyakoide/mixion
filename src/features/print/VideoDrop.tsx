@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { describeProblem } from '../../app/describe'
 import { useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
+import { Tooltip } from '../../components/ui/Tooltip'
 import { Spinner, Upload } from '../../components/ui/icons'
 import { firstFileFromDrop, formatBytes, isVideoFile } from '../../lib/files'
 import { useObjectUrl } from './useObjectUrls'
@@ -114,9 +115,11 @@ export function VideoDrop() {
             )}
           </div>
         </div>
-        <Button variant="secondary" size="sm" className="border-0 shadow-small" onClick={() => inputRef.current?.click()} disabled={probing} title={t.videoDrop.dropAnywhere}>
-          {dragging ? t.videoDrop.dropToReplace : t.print.replace}
-        </Button>
+        <Tooltip content={t.videoDrop.dropAnywhere}>
+          <Button variant="secondary" size="sm" className="border-0 shadow-small" onClick={() => inputRef.current?.click()} disabled={probing}>
+            {dragging ? t.videoDrop.dropToReplace : t.print.replace}
+          </Button>
+        </Tooltip>
         {input}
       </div>
     )

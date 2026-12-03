@@ -13,6 +13,7 @@ import { Logo } from './components/ui/Logo'
 import { Announcer } from './components/ui/Announcer'
 import { watchAnnouncements } from './app/announcements'
 import { GitHub } from './components/ui/icons'
+import { Tooltip } from './components/ui/Tooltip'
 import { missingFeatures } from './lib/support'
 
 const REPO_URL = 'https://github.com/shunyakoide/mixion'
@@ -44,16 +45,17 @@ export default function App() {
     <div className="min-h-screen bg-paper text-ink">
       <header className="sticky top-0 z-10 border-b border-rule bg-white/92 backdrop-blur-[12px]">
         <div className="mx-auto flex h-15 max-w-[1280px] items-center gap-2 px-4 sm:gap-6 sm:px-6">
-          <button
-            type="button"
-            onClick={goHome}
-            title={t.header.home}
-            aria-label={`mixion, ${t.header.home}`}
-            className="flex shrink-0 items-center gap-[5px] rounded-md font-logo text-xl font-bold leading-none tracking-[-0.04em] transition-opacity hover:opacity-70 sm:text-2xl"
-          >
-            <Logo size={24} />
-            <span>mixion</span>
-          </button>
+          <Tooltip content={t.header.home}>
+            <button
+              type="button"
+              onClick={goHome}
+              aria-label={`mixion, ${t.header.home}`}
+              className="flex shrink-0 items-center gap-[5px] rounded-md font-logo text-xl font-bold leading-none tracking-[-0.04em] transition-opacity hover:opacity-70 sm:text-2xl"
+            >
+              <Logo size={24} />
+              <span>mixion</span>
+            </button>
+          </Tooltip>
           <Steps />
           <div className="flex shrink-0 items-center">
             <LanguageToggle />
@@ -82,8 +84,10 @@ export default function App() {
 function SourceLink({ className, children }: { className: string; children: ReactNode }) {
   const t = useT()
   return (
-    <a href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label={t.header.source} title={t.header.source} className={className}>
-      {children}
-    </a>
+    <Tooltip content={t.header.source}>
+      <a href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label={t.header.source} className={className}>
+        {children}
+      </a>
+    </Tooltip>
   )
 }

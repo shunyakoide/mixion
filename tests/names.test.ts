@@ -45,16 +45,16 @@ describe('Print settings', () => {
     at('ja')
     render(createElement(SettingsPanel))
     const fps = screen.getByRole('group', { name: 'フレームレート' })
-    expect(within(fps).getByRole('button', { name: '8 fps' })).toBeTruthy()
+    expect(within(fps).getByRole('radio', { name: '8 fps' })).toBeTruthy()
     expect(within(fps).getByRole('spinbutton', { name: '任意の値' })).toBeTruthy()
-    expect(screen.getByRole('group', { name: '1 ページのコマ数' })).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: '1 ページのコマ数' })).toBeTruthy()
   })
 })
 
 describe('Animate export', () => {
   it('groups each option row and says why sound is off', () => {
     render(createElement(ExportPanel, { settings, resolved: null }))
-    for (const name of ['Size', 'MP4 quality', 'GIF width']) expect(within(screen.getByRole('group', { name })).getAllByRole('button').length).toBeGreaterThan(0)
+    for (const name of ['Size', 'MP4 quality', 'GIF width']) expect(within(screen.getByRole('radiogroup', { name })).getAllByRole('radio').length).toBeGreaterThan(0)
     expect(screen.getByRole('switch', { name: 'Include audio', description: 'Needs the original video' })).toBeTruthy()
   })
 })
@@ -81,5 +81,27 @@ describe('header and page title', () => {
     expect(screen.getByRole('button', { name: 'mixion, 最初の画面に戻る' })).toBeTruthy()
     act(() => useAppStore.getState().setStep('print'))
     expect(document.title).toBe('Home title')
+  })
+
+  it('shows the logo hint on keyboard focus, as a description that leaves the name alone', () => {
+    render(createElement(App))
+    const logo = screen.getByRole('button', { name: 'mixion, Back to the start' })
+    expect(logo.getAttribute('aria-describedby')).toBeNull()
+    act(() => logo.focus())
+    expect(screen.getByRole('button', { name: 'mixion, Back to the start', description: 'Back to the start' })).toBe(logo)
+    expect(screen.getByRole('tooltip').textContent).toBe('Back to the start')
+    // Tab scrolls the page to a button below the fold; the hint stays until Esc.
+    act(() => { document.dispatchEvent(new Event('scroll')) })
+    expect(screen.getByRole('tooltip').textContent).toBe('Back to the start')
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(document.activeElement).toBe(logo)
+    // Pressing it closes the hint too.
+    act(() => { logo.blur(); logo.focus() })
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    vi.stubGlobal('confirm', () => false)
+    act(() => logo.click())
+    vi.unstubAllGlobals()
+    expect(screen.queryByRole('tooltip')).toBeNull()
   })
 })

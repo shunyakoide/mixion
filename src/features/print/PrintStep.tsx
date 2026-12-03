@@ -4,6 +4,7 @@ import { describeDemoStep, describeProblem } from '../../app/describe'
 import { deriveSettings, useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
 import { ArrowRight, Check, Scan, Spinner } from '../../components/ui/icons'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 import { useT } from '../../i18n'
 import { FpsPreview } from './FpsPreview'
 import { PagePreview } from './PagePreview'
@@ -89,34 +90,28 @@ export function PrintStep() {
           </Button>
           {busy && progress ? (
             <div className="flex items-center gap-3">
-              <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule-3" role="progressbar" aria-label={t.app[progress.phase]} aria-valuemin={0} aria-valuenow={progress.done} aria-valuemax={progress.total}>
-                <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${(100 * progress.done) / Math.max(1, progress.total)}%` }} />
-              </div>
-              <button type="button" onClick={() => { cancelPrint(); (startedBy.current ?? document.getElementById('create-pdf'))?.focus() }} className="shrink-0 text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink">
+              <ProgressBar className="min-w-0 flex-1" aria-label={t.app[progress.phase]} value={progress.done} max={progress.total} />
+              <Button variant="link" className="shrink-0" onClick={() => { cancelPrint(); (startedBy.current ?? document.getElementById('create-pdf'))?.focus() }}>
                 {t.common.cancel}
-              </button>
+              </Button>
             </div>
           ) : (
             <p className="text-center text-xs leading-[18px] text-ink-3">{t.print.afterSave}</p>
           )}
           {pdfError && <p className="text-sm text-danger">{describeProblem(pdfError, t)}</p>}
-          <button
-            type="button"
-            className="mt-1 self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 aria-disabled:cursor-not-allowed aria-disabled:opacity-35"
+          <Button
+            variant="link"
+            className="mt-1 self-center"
             onClick={(e) => { if (!busy) startedBy.current = e.currentTarget; void createPngPages() }}
             disabled={!settings}
             aria-disabled={busy}
           >
             {t.print.savePng}
-          </button>
+          </Button>
           {!(status === 'done' && lastSaved) && (
-            <button
-              type="button"
-              className="self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink"
-              onClick={() => setStep('scan')}
-            >
+            <Button variant="link" className="self-center" onClick={() => setStep('scan')}>
               {t.print.goScanEarly}
-            </button>
+            </Button>
           )}
         </div>
 
