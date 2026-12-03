@@ -45,16 +45,16 @@ describe('Print settings', () => {
     at('ja')
     render(createElement(SettingsPanel))
     const fps = screen.getByRole('group', { name: 'フレームレート' })
-    expect(within(fps).getByRole('button', { name: '8 fps' })).toBeTruthy()
+    expect(within(fps).getByRole('radio', { name: '8 fps' })).toBeTruthy()
     expect(within(fps).getByRole('spinbutton', { name: '任意の値' })).toBeTruthy()
-    expect(screen.getByRole('group', { name: '1 ページのコマ数' })).toBeTruthy()
+    expect(screen.getByRole('radiogroup', { name: '1 ページのコマ数' })).toBeTruthy()
   })
 })
 
 describe('Animate export', () => {
   it('groups each option row and says why sound is off', () => {
     render(createElement(ExportPanel, { settings, resolved: null }))
-    for (const name of ['Size', 'MP4 quality', 'GIF width']) expect(within(screen.getByRole('group', { name })).getAllByRole('button').length).toBeGreaterThan(0)
+    for (const name of ['Size', 'MP4 quality', 'GIF width']) expect(within(screen.getByRole('radiogroup', { name })).getAllByRole('radio').length).toBeGreaterThan(0)
     expect(screen.getByRole('switch', { name: 'Include audio', description: 'Needs the original video' })).toBeTruthy()
   })
 })

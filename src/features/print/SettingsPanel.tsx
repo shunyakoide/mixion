@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { deriveLayout, deriveProblem, deriveSettings, useAppStore } from '../../app/store'
-import { gridPresetsAround, gridPresetsFor } from '../../domain/layout'
+import { gridPresetsAround, gridPresetsFor, type GridPreset } from '../../domain/layout'
 import { FPS_MAX, FPS_MIN, FPS_PRESETS, isValidFps, MAX_PAGES } from '../../domain/settings'
-import { Chip } from '../../components/ui/Chip'
+import { Chip, ChipGroup } from '../../components/ui/Chip'
 import { ArrowRight } from '../../components/ui/icons'
 import { useT } from '../../i18n'
 
@@ -42,11 +42,19 @@ export function SettingsPanel() {
         <div>
           <LabelRow id={fpsId} label={t.settings.fps} note={t.settings.fpsRange(FPS_MIN, FPS_MAX)} />
           <div role="group" aria-labelledby={fpsId} className="flex flex-wrap items-center gap-2">
-            {FPS_PRESETS.map((p) => (
-              <Chip key={p} selected={fps === p && !customActive} onClick={() => { setCustom(''); setFps(p) }} disabled={busy}>
-                {p} fps
-              </Chip>
-            ))}
+            <ChipGroup
+              aria-labelledby={fpsId}
+              value={customActive ? '' : String(fps)}
+              onValueChange={(v) => { setCustom(''); setFps(Number(v)) }}
+              disabled={busy}
+              className="flex flex-wrap gap-2"
+            >
+              {FPS_PRESETS.map((p) => (
+                <Chip key={p} value={String(p)}>
+                  {p} fps
+                </Chip>
+              ))}
+            </ChipGroup>
             <input
               type="number"
               min={FPS_MIN}
@@ -69,13 +77,13 @@ export function SettingsPanel() {
 
         <div>
           <LabelRow id={gridId} label={t.settings.framesPerPage} note={layout ? t.settings.cellMm(layout.cells[0].imageRect.w.toFixed(0), layout.cells[0].imageRect.h.toFixed(0)) : null} />
-          <div role="group" aria-labelledby={gridId} className="flex flex-wrap gap-2">
+          <ChipGroup aria-labelledby={gridId} value={gridKey} onValueChange={(k) => setGrid(k as GridPreset)} disabled={busy} className="flex flex-wrap gap-2">
             {(info ? gridPresetsFor(info) : gridPresetsAround(gridKey)).map((k) => (
-              <Chip key={k} selected={gridKey === k} onClick={() => setGrid(k)} disabled={busy}>
+              <Chip key={k} value={k}>
                 {k.replace('x', '×')}
               </Chip>
             ))}
-          </div>
+          </ChipGroup>
         </div>
       </div>
 
