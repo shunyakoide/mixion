@@ -28,9 +28,7 @@ export function watchAnnouncements(): () => void {
       if (s.status === 'done' && prev.status !== 'done' && s.lastSaved) announce(t().print.saved(s.lastSaved))
       onNew(s.pdfError, prev.pdfError, alert)
       onNew(s.loadError, prev.loadError, alert)
-      // Every visible page and preview chunk asks for frames, so one bad clip fails many times with the same error: read it once.
-      const frameText = (p: Problem | null) => (p ? describeProblem(p) : null)
-      onNew(frameText(s.frameError), frameText(prev.frameError), (text) => announce(text, 'alert'))
+      onNew(s.frameError, prev.frameError, alert)
     }),
     useDemoStore.subscribe((s, prev) => onNew(s.error, prev.error, alert)),
     useAnimateStore.subscribe((s, prev) => {

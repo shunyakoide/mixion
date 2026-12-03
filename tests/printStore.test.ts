@@ -10,6 +10,7 @@ interface PendingExtract {
   timestamps: number[]
   options: ExtractOptions
   resolve: (frames: ExtractedFrame[]) => void
+  reject: (e: unknown) => void
 }
 const pending: { extracts: PendingExtract[] } = { extracts: [] }
 const disposed: string[] = []
@@ -24,7 +25,7 @@ vi.mock('../src/lib/video/decode', () => {
     extract(timestamps: number[], options: ExtractOptions = {}): Promise<ExtractedFrame[]> {
       return new Promise((resolve, reject) => {
         options.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
-        pending.extracts.push({ timestamps, options, resolve })
+        pending.extracts.push({ timestamps, options, resolve, reject })
       })
     }
     dispose(): Promise<void> {
@@ -40,7 +41,10 @@ vi.mock('../src/lib/files', async (importOriginal) => ({
   saveBlob: () => Promise.resolve('cancelled' as const),
 }))
 
+import { watchAnnouncements } from '../src/app/announcements'
 import { useAppStore } from '../src/app/store'
+import { useAnnouncer } from '../src/components/ui/announce'
+import { en } from '../src/i18n/en'
 
 const framesFor = (timestamps: number[]): ExtractedFrame[] => timestamps.map((ts, index) => ({ index, requested: ts, actual: ts, blob: new Blob([`t${ts}`]) }))
 const settle = () => new Promise((r) => setTimeout(r, 0))
@@ -120,6 +124,25 @@ describe('ensureFrames', () => {
     ja.resolve(framesFor(ja.timestamps))
     await a
     expect([...useAppStore.getState().frames.keys()].sort()).toEqual([1, 2, 3, 4])
+  })
+  it('shows and reads a clip that fails for its pages and chunks once, at the first failure, though others load in between', async () => {
+    const { MediaError } = await import('../src/lib/errors')
+    const stop = watchAnnouncements()
+    const n = useAnnouncer.getState().alert.n
+    const requests = [[1, 2], [3, 4], [5, 6], [7, 8]].map((frames) => useAppStore.getState().ensureFrames(frames))
+    await untilExtract(4)
+    const fail = (job: PendingExtract) => job.reject(new MediaError({ code: 'frameFailed', at: job.timestamps[0] }))
+    const [a, b, c, d] = pending.extracts.splice(0, 4)
+    fail(a)
+    await requests[0]
+    b.resolve(framesFor(b.timestamps))
+    await requests[1]
+    fail(c)
+    fail(d)
+    await Promise.all(requests)
+    stop()
+    expect(useAppStore.getState().frameError).toEqual({ code: 'frameFailed', at: 0 })
+    expect(useAnnouncer.getState().alert).toEqual({ text: en.errors.frameFailed(0), n: n + 1 })
   })
   it('says nothing when the video is replaced under a preview request', async () => {
     const a = useAppStore.getState().ensureFrames([1, 2])
