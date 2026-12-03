@@ -20,7 +20,6 @@ export function ScanEmpty() {
   const [manual, setManual] = useState(false)
   const notesId = useId()
   const manualId = useId()
-  const link = 'py-1 text-[13px] text-ink-2 underline underline-offset-2 hover:text-ink'
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
@@ -63,14 +62,19 @@ export function ScanEmpty() {
       </ol>
 
       <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-        <button type="button" className={link} aria-expanded={showNotes} aria-controls={notesId} onClick={() => setShowNotes((v) => !v)}>
+        <Button variant="link" aria-expanded={showNotes} aria-controls={notesId} onClick={() => setShowNotes((v) => !v)}>
           {showNotes ? t.scan.hideNotes : t.scan.showNotes}
-        </button>
-        <button type="button" className={link} aria-expanded={manual} aria-controls={manualId} onClick={() => setManual((v) => !v)}>
+        </Button>
+        <Button variant="link" aria-expanded={manual} aria-controls={manualId} onClick={() => setManual((v) => !v)}>
           {manual ? t.common.close : t.scan.manualOpen}
-        </button>
+        </Button>
         {hasVideo && (
-          <button type="button" className={`flex items-center gap-2 ${link} disabled:no-underline disabled:opacity-70`} onClick={() => void runScanWithoutPaper()} disabled={demo.running || importing}>
+          <Button
+            variant="link"
+            // While the sample runs this shows its step, so it stays readable: 70%, not the usual disabled 35%.
+            className="flex items-center gap-2 disabled:no-underline disabled:opacity-70!"
+            onClick={() => void runScanWithoutPaper()} disabled={demo.running || importing}
+          >
             {demo.running ? (
               <>
                 <Spinner size={14} /> {demo.label && describeDemoStep(demo.label, t)}
@@ -78,7 +82,7 @@ export function ScanEmpty() {
             ) : (
               t.scan.tryWithoutPaper
             )}
-          </button>
+          </Button>
         )}
       </div>
       {demo.error && <p className="mt-2 text-sm text-danger">{describeProblem(demo.error, t)}</p>}

@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'ghost'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'link'
 type Size = 'sm' | 'md' | 'lg'
 
 const SIZE: Record<Size, string> = {
@@ -9,8 +9,11 @@ const SIZE: Record<Size, string> = {
   lg: 'h-13 px-6 text-[15px] font-semibold',
 }
 
-/** Pill buttons. `primary` is the one black action on a screen; `secondary` is the quiet white outline. */
+const LINK = 'py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 aria-disabled:cursor-not-allowed aria-disabled:opacity-35'
+
+/** Pill buttons. `primary` is the one black action on a screen; `secondary` is the quiet white outline; `link` is underlined small text with no pill, and ignores `size`. */
 export function Button({ variant = 'primary', size = 'md', className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
+  if (variant === 'link') return <button type="button" className={`${LINK} ${className}`} {...rest} />
   const base = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-35 aria-disabled:cursor-not-allowed aria-disabled:opacity-35'
   const look =
     variant === 'primary'

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAppStore } from '../../app/store'
 import { useScanStore } from '../../app/scanStore'
 import { useStartOver } from '../../app/useStartOver'
+import { Button } from '../../components/ui/Button'
 import { FrameStrip } from './FrameStrip'
 import { ExportPanel } from './ExportPanel'
 import { OriginalDrop } from './OriginalDrop'
@@ -40,9 +41,9 @@ export function AnimateStep() {
         </div>
         <OriginalDrop />
         <ExportPanel settings={settings} resolved={resolved} />
-        <button type="button" className="-mt-3 self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink" onClick={goHome}>
+        <Button variant="link" className="-mt-3 self-center" onClick={goHome}>
           {t.animate.backToStart}
-        </button>
+        </Button>
       </div>
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
         <Player settings={settings} resolved={resolved} seek={seek} onFrame={onFrame} />
