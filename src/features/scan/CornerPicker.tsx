@@ -7,6 +7,7 @@ import { useScanStore, type ScanItem } from '../../app/scanStore'
 import { cuttable } from '../../app/mergePrepared'
 import { Check, RotateCw, X } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
+import { Tooltip } from '../../components/ui/Tooltip'
 import { pageToScanHomography, projectRect, type Homography } from '../../domain/homography'
 import { CORNERS, type Corner, type Layout, type Point } from '../../domain/layout'
 import { framesOnPage, framesPerPage } from '../../domain/frameMap'
@@ -326,7 +327,6 @@ export function CornerPicker({ scan, settings, layout }: Props) {
             type="button"
             onClick={() => void rotateScan(scan.id)}
             disabled={busy}
-            title={t.scan.rotate}
             className="flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] text-ink transition-colors hover:bg-rule disabled:opacity-35"
           >
             <RotateCw size={14} />
@@ -469,9 +469,11 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           {busy ? t.scan.cutting : scan.status === 'applied' ? t.scan.cutAgain : t.scan.apply}
         </Button>
         {undo.length > 0 && (
-          <Button variant="ghost" onClick={undoLast} disabled={busy} title={t.scan.undoTitle}>
-            {t.scan.undo}
-          </Button>
+          <Tooltip content={t.scan.undoTitle}>
+            <Button variant="ghost" onClick={undoLast} disabled={busy}>
+              {t.scan.undo}
+            </Button>
+          </Tooltip>
         )}
         {Object.keys(scan.detectedCorners).length > 0 && detectedDiffers && (
           <Button variant="ghost" onClick={() => { restoreDetectedCorners(scan.id); setUndo([]) }} disabled={busy}>
