@@ -288,6 +288,7 @@ describe('importScans', () => {
     }
     await Promise.all([first, second])
     expect(useScanStore.getState().scans).toEqual([])
+    expect(useScanStore.getState().importing).toBe(false)
   })
   it('does not add the pages of an import whose files were still being hashed when the list was reset', async () => {
     holdHashes = true

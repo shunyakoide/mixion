@@ -43,6 +43,8 @@ let opening = new AbortController()
 
 /** `?sample`: load the clip on opening; Start over stops it like a demo run. */
 export function loadSampleOnOpen(): Promise<void> {
+  // A remount (Print → Scan → Print, or StrictMode) starts another load; only the newest may finish.
+  opening.abort()
   const { signal } = (opening = new AbortController())
   return loadSampleVideo(signal)
 }
