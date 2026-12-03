@@ -81,6 +81,18 @@ describe('src layers', () => {
     })
   }
 
+  // A store keeps codes and the screen words them, so a language switch reaches what is already shown (src/app/describe.ts).
+  it('the stores do not import i18n', () => {
+    const offences: string[] = []
+    for (const file of walk(join(SRC, 'app'))) {
+      if (!/\bcreate</.test(readFileSync(file, 'utf8'))) continue
+      for (const spec of imports(file)) {
+        if (layerOf(resolve(dirname(file), spec)) === 'i18n') offences.push(`${relative(SRC, file)} → ${spec}`)
+      }
+    }
+    expect(offences).toEqual([])
+  })
+
   it('the print, scan and animate screens do not import each other', () => {
     const offences: string[] = []
     for (const file of walk(join(SRC, 'features'))) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadSampleVideo, runDemo, useDemoStore } from '../../app/demo'
+import { describeDemoStep, describeProblem } from '../../app/describe'
 import { deriveSettings, useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
 import { ArrowRight, Check, Scan, Spinner } from '../../components/ui/icons'
@@ -49,13 +50,13 @@ export function PrintStep() {
             <Button variant="secondary" className="mt-4 self-start" onClick={() => { if (demo.running) return; setDemoStarted(true); void runDemo().finally(() => setDemoStarted(false)) }} aria-disabled={demo.running}>
               {demo.running ? (
                 <>
-                  <Spinner /> {demo.label}
+                  <Spinner /> {demo.label && describeDemoStep(demo.label, t)}
                 </>
               ) : (
                 t.print.trySample
               )}
             </Button>
-            {demo.error && <p className="mt-2 text-sm text-danger">{demo.error}</p>}
+            {demo.error && <p className="mt-2 text-sm text-danger">{describeProblem(demo.error, t)}</p>}
           </div>
         </div>
       </div>
@@ -75,7 +76,7 @@ export function PrintStep() {
           <Button id="create-pdf" size="lg" onClick={(e) => { if (!busy) startedBy.current = e.currentTarget; void createPdf() }} disabled={!settings} aria-disabled={busy} className="w-full">
             {busy ? (
               <>
-                <Spinner /> {progress?.label ?? t.print.saving}
+                <Spinner /> {progress ? t.app[progress.phase] : t.print.saving}
               </>
             ) : (
               <>
@@ -86,7 +87,7 @@ export function PrintStep() {
           </Button>
           {busy && progress ? (
             <div className="flex items-center gap-3">
-              <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule-3" role="progressbar" aria-label={progress.label} aria-valuemin={0} aria-valuenow={progress.done} aria-valuemax={progress.total}>
+              <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule-3" role="progressbar" aria-label={t.app[progress.phase]} aria-valuemin={0} aria-valuenow={progress.done} aria-valuemax={progress.total}>
                 <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${(100 * progress.done) / Math.max(1, progress.total)}%` }} />
               </div>
               <button type="button" onClick={() => { cancelPrint(); (startedBy.current ?? document.getElementById('create-pdf'))?.focus() }} className="shrink-0 text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink">
@@ -96,7 +97,7 @@ export function PrintStep() {
           ) : (
             <p className="text-center text-xs leading-[18px] text-ink-3">{t.print.afterSave}</p>
           )}
-          {pdfError && <p className="text-sm text-danger">{pdfError}</p>}
+          {pdfError && <p className="text-sm text-danger">{describeProblem(pdfError, t)}</p>}
           <button
             type="button"
             className="mt-1 self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 aria-disabled:cursor-not-allowed aria-disabled:opacity-35"

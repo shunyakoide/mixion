@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { runScanWithoutPaper, useDemoStore } from '../../app/demo'
+import { describeDemoStep, describeProblem } from '../../app/describe'
 import { useScanStore } from '../../app/scanStore'
 import { useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
@@ -44,7 +45,7 @@ export function ScanEmpty() {
           {t.common.chooseFile}
         </Button>
         <input ref={inputRef} type="file" accept="image/*,.jpg,.jpeg,.png" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files ?? []); if (files.length) void importScans(files); e.target.value = '' }} />
-        {importError && <p className="mt-3 text-sm text-danger">{importError}</p>}
+        {importError && <p className="mt-3 text-sm text-danger">{describeProblem(importError, t)}</p>}
       </div>
 
       <ol className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -70,7 +71,7 @@ export function ScanEmpty() {
           <button type="button" className={`flex items-center gap-2 ${link} disabled:no-underline disabled:opacity-70`} onClick={() => void runScanWithoutPaper()} disabled={demo.running || importing}>
             {demo.running ? (
               <>
-                <Spinner size={14} /> {demo.label}
+                <Spinner size={14} /> {demo.label && describeDemoStep(demo.label, t)}
               </>
             ) : (
               t.scan.tryWithoutPaper
@@ -78,7 +79,7 @@ export function ScanEmpty() {
           </button>
         )}
       </div>
-      {demo.error && <p className="mt-2 text-sm text-danger">{demo.error}</p>}
+      {demo.error && <p className="mt-2 text-sm text-danger">{describeProblem(demo.error, t)}</p>}
       {showNotes && (
         <ul className="mt-3 space-y-1.5 text-sm leading-[22px] text-ink-2">
           {t.print.drawNotes.map((note) => (

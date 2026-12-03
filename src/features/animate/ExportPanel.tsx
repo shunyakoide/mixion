@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { describeExportNote, useAnimateStore, videoFileName, type ExportKind, type ResolvedFrames } from '../../app/animateStore'
+import { describeExportNote, describeProblem } from '../../app/describe'
+import { useAnimateStore, videoFileName, type ExportKind, type ResolvedFrames } from '../../app/animateStore'
 import { useExportStore } from '../../app/exportStore'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
@@ -138,7 +139,7 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
         <p className="text-center font-mono text-xs text-ink-3">{videoFileName(settings, size, 'mp4')}</p>
       )}
       {noteText && <p className="text-[13px] text-ink-2">{noteText}</p>}
-      {error && <p className="text-[13px] text-danger">{error}</p>}
+      {error && <p className="text-[13px] text-danger">{describeProblem(error, t)}</p>}
     </div>
   )
 }

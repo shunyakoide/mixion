@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { describeError, t, type Dict } from '../i18n'
+import { problemOf, type Problem } from './problem'
 import { framesOnPage, framesPerPage } from '../domain/frameMap'
 import { pageToScanHomography, reprojectionError, type Homography } from '../domain/homography'
 import type { Corner, Point } from '../domain/layout'
@@ -41,7 +41,7 @@ export interface ScanItem {
   /** Corners as the detector found them, so a dragged point can be put back. */
   detectedCorners: Partial<Record<Corner, Point>>
   status: ScanStatus
-  error: string | null
+  error: Problem | null
   /** RMS reprojection error of the last apply, in scan px (0 for 4 exact points). */
   fitError: number | null
   /** Degrees the image was turned clockwise after import so the page reads upright. */
@@ -63,7 +63,7 @@ interface ScanState {
   selectedId: string | null
   outputFrames: Map<number, OutputFrame>
   importing: boolean
-  importError: string | null
+  importError: Problem | null
   /** Files of the last import that were not added because the same image was already in the list. */
   skippedDuplicates: SkippedDuplicate[]
   dismissSkipped: () => void
@@ -291,7 +291,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
     try {
       h = pageToScanHomography(layout, item.corners)
     } catch (e) {
-      updateScan(id, (x) => ({ ...x, status: 'error', error: t().scan.errBadCorners(describeError(e)) }))
+      updateScan(id, (x) => ({ ...x, status: 'error', error: { code: 'badCorners', cause: problemOf(e) } }))
       return
     }
     const fitError = reprojectionError(
@@ -374,7 +374,7 @@ async function runOnScan<T>(id: string, inputs: RunInputs, work: (item: ScanItem
   } catch (e) {
     const end = stale()
     if (end) return end
-    updateScan(id, (x) => ({ ...x, status: 'error', error: describeError(e) }))
+    updateScan(id, (x) => ({ ...x, status: 'error', error: problemOf(e) }))
     return 'written'
   }
   const end = stale()
@@ -397,7 +397,7 @@ async function importBatch(files: File[]): Promise<void> {
   if (images.length === 0) {
     // Cleared first, so the same message a second time is still a new error that is read out.
     set({ importError: null })
-    set({ importError: t().scan.errChooseImages })
+    set({ importError: { code: 'chooseImages' } })
     return
   }
   set({ importing: true, importError: null, skippedDuplicates: [] })
@@ -511,18 +511,4 @@ async function reanalyze(id: string, options: { forceTurns?: number; autoRotate:
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   ;(window as unknown as { __scanStore?: typeof useScanStore }).__scanStore = useScanStore
-}
-
-/** What the QR on a scanned page said, or why it could not be used. */
-export function describeQrNote(note: QrNote, dict: Dict = t()): string {
-  switch (note.kind) {
-    case 'noQr':
-      return dict.scan.errNoQr
-    case 'notMixion':
-      return dict.scan.errNotMixionQr(note.detail)
-    case 'otherProject':
-      return dict.scan.errOtherProject(note.projectId)
-    case 'otherPrint':
-      return dict.scan.errOtherPrint
-  }
 }

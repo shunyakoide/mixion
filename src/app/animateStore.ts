@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { describeAudioNote, describeError, t, type Dict } from '../i18n'
+import { problemOf, type Problem } from './problem'
 import type { SizeChoice } from '../domain/exportOptions'
 import type { Dims } from '../domain/layout'
 import { fileBaseName, type ProjectSettings } from '../domain/settings'
@@ -67,7 +67,7 @@ interface AnimateState {
   /** Optional source video: audio and fallback frames. Kept even when this browser cannot decode its video, for the audio. */
   original: { file: File; info: VideoInfo } | null
   originalLoading: boolean
-  originalError: string | null
+  originalError: Problem | null
   /** Frames taken from the original at the project fps, by frame number. */
   originalFrames: Map<number, Blob>
   /** How far the frames for the current resolve have been taken from the original; null when nothing is being taken. */
@@ -77,7 +77,7 @@ interface AnimateState {
   /** The export in progress and how many frames it has encoded. */
   exporting: { kind: ExportKind; done: number; total: number } | null
   exportNote: ExportNote | null
-  exportError: string | null
+  exportError: Problem | null
 
   loadOriginal: (file: File) => Promise<void>
   clearOriginal: () => void
@@ -145,7 +145,7 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
       set({ original: { file, info }, originalLoading: false })
     } catch (e) {
       if (pendingOriginal !== file) return
-      set({ originalLoading: false, originalError: describeError(e) })
+      set({ originalLoading: false, originalError: problemOf(e) })
     }
   },
 
@@ -253,7 +253,7 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
       set((s) => ({ exported: { ...s.exported, [kind]: { name, from, settings } }, exportNote: note }))
     } catch (e) {
       // A cancelled export is not a failure.
-      if (!isAbort(e) && !signal.aborted) set({ exportError: describeError(e) })
+      if (!isAbort(e) && !signal.aborted) set({ exportError: problemOf(e) })
     } finally {
       if (job === own) {
         job = null
@@ -275,10 +275,3 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
     set({ original: null, originalLoading: false, originalError: null, originalFrames: new Map(), filling: null, exported: { mp4: null, gif: null }, exporting: null, exportNote: null, exportError: null })
   },
 }))
-
-/** The sentence for a finished MP4 or GIF export. */
-export function describeExportNote(note: ExportNote, dict: Dict = t()): string {
-  const mb = (note.bytes / 1024 / 1024).toFixed(1)
-  if (note.kind === 'gif') return dict.animate.savedGif(mb)
-  return dict.animate.savedMp4(mb, note.audioCopied ? dict.common.withAudio : note.audioNote ? describeAudioNote(note.audioNote, dict) : null)
-}

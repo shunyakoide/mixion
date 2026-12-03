@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { describeAudioNote, describeError } from '../src/i18n'
+import { describeProblem } from '../src/app/describe'
+import { problemOf, ProblemError, type Problem } from '../src/app/problem'
+import { describeAudioNote, describeMediaError } from '../src/i18n'
 import { en } from '../src/i18n/en'
 import { ja } from '../src/i18n/ja'
 import { MediaError, type MediaErrorInfo } from '../src/lib/errors'
@@ -25,7 +27,7 @@ describe('translations', () => {
   })
 })
 
-describe('describeError', () => {
+describe('describeMediaError', () => {
   const infos: MediaErrorInfo[] = [
     { code: 'cannotLoadImage', name: 'page-01.jpg' },
     { code: 'noVideoTrackInFile' },
@@ -40,25 +42,46 @@ describe('describeError', () => {
   it('renders every lib error code in both languages, never the code itself', () => {
     for (const dict of [en, ja]) {
       for (const info of infos) {
-        const text = describeError(new MediaError(info), dict)
+        const text = describeMediaError(info, dict)
         expect(text.trim()).not.toBe('')
         expect(text).not.toBe(info.code)
       }
     }
   })
   it('carries the detail into the message', () => {
-    expect(describeError(new MediaError({ code: 'cannotLoadImage', name: 'page-01.jpg' }), en)).toContain('page-01.jpg')
-    expect(describeError(new MediaError({ code: 'cannotDecodeCodec', codec: 'av01' }), ja)).toContain('av01')
-    expect(describeError(new MediaError({ code: 'frameFailed', at: 1.5 }), en)).toContain('1.5')
-  })
-  it('passes other errors through as they are', () => {
-    expect(describeError(new Error('canvas context unavailable'), en)).toBe('canvas context unavailable')
-    expect(describeError('boom', ja)).toBe('boom')
+    expect(describeMediaError({ code: 'cannotLoadImage', name: 'page-01.jpg' }, en)).toContain('page-01.jpg')
+    expect(describeMediaError({ code: 'cannotDecodeCodec', codec: 'av01' }, ja)).toContain('av01')
+    expect(describeMediaError({ code: 'frameFailed', at: 1.5 }, en)).toContain('1.5')
   })
   it('names every audio note', () => {
     for (const note of ['noAudioTrack', 'unknownAudioCodec', 'noAudioPackets'] as const) {
       expect(describeAudioNote(note, en)).not.toBe(note)
       expect(describeAudioNote(note, ja)).not.toBe(note)
     }
+  })
+})
+
+describe('problemOf and describeProblem', () => {
+  it("keeps lib's and the app's codes, and other errors' own text", () => {
+    expect(problemOf(new MediaError({ code: 'noFrames' }))).toEqual({ code: 'noFrames' })
+    expect(problemOf(new ProblemError({ code: 'sampleLoadFailed', status: 404 }))).toEqual({ code: 'sampleLoadFailed', status: 404 })
+    expect(problemOf(new Error('canvas context unavailable'))).toEqual({ code: 'message', message: 'canvas context unavailable' })
+    expect(problemOf('boom')).toEqual({ code: 'message', message: 'boom' })
+  })
+  it('words the same problem in the language asked for', () => {
+    const problems: [Problem, (d: typeof en) => string][] = [
+      [{ code: 'cannotDecode', codec: 'av01' }, (d) => d.app.cannotDecode('av01')],
+      [{ code: 'chooseImages' }, (d) => d.scan.errChooseImages],
+      [{ code: 'badCorners', cause: { code: 'noFrames' } }, (d) => d.scan.errBadCorners(d.errors.noFrames)],
+      [{ code: 'sampleLoadFailed', status: 404 }, (d) => d.demo.sampleLoadFailed(404)],
+      [{ code: 'loadVideoFirst' }, (d) => d.demo.loadVideoFirst],
+      [{ code: 'frameFailed', at: 1.5 }, (d) => d.errors.frameFailed(1.5)],
+    ]
+    for (const [p, words] of problems) {
+      expect(describeProblem(p, en)).toBe(words(en))
+      expect(describeProblem(p, ja)).toBe(words(ja))
+      expect(words(en)).not.toBe(words(ja))
+    }
+    expect(describeProblem({ code: 'message', message: 'boom' }, ja)).toBe('boom')
   })
 })

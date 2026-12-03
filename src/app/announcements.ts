@@ -1,8 +1,10 @@
 import { announce } from '../components/ui/announce'
 import { t } from '../i18n'
-import { describeExportNote, useAnimateStore } from './animateStore'
+import { useAnimateStore } from './animateStore'
 import { useDemoStore } from './demo'
-import { describeQrNote, useScanStore } from './scanStore'
+import { describeExportNote, describeProblem, describeQrNote } from './describe'
+import type { Problem } from './problem'
+import { useScanStore } from './scanStore'
 import { useAppStore } from './store'
 
 /** Calls `say` with `next` when it is set and differs from `prev`. */
@@ -10,7 +12,7 @@ function onNew<T>(next: T | null | undefined, prev: T | null | undefined, say: (
   if (next != null && next !== prev) say(next)
 }
 
-const alert = (text: string) => announce(text, 'alert')
+const alert = (p: Problem) => announce(describeProblem(p), 'alert')
 
 /**
  * Sends the start and end of each long task, and every error, to the screen
@@ -22,7 +24,7 @@ export function watchAnnouncements(): () => void {
   const stops = [
     useAppStore.subscribe((s, prev) => {
       // Each phase of a PDF or PNG save (extracting, building or rendering) once, not every page.
-      onNew(s.progress?.label, prev.progress?.label, announce)
+      onNew(s.progress?.phase, prev.progress?.phase, (phase) => announce(t().app[phase]))
       if (s.status === 'done' && prev.status !== 'done' && s.lastSaved) announce(t().print.saved(s.lastSaved))
       onNew(s.pdfError, prev.pdfError, alert)
       onNew(s.loadError, prev.loadError, alert)
@@ -53,7 +55,7 @@ export function watchAnnouncements(): () => void {
       if (!open || !before) return
       onNew(open.error, before.error, alert)
       const note = (x: typeof open) => (x.qrNote && x.pageSource !== 'marker' ? describeQrNote(x.qrNote, dict) : null)
-      onNew(note(open), note(before), alert)
+      onNew(note(open), note(before), (text) => announce(text, 'alert'))
     }),
   ]
   return () => stops.forEach((stop) => stop())
