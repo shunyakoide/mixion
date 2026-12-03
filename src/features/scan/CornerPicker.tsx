@@ -436,7 +436,8 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           style={{ height: cssHeight }}
         />
         {loaded && (
-          <div role="group" aria-label={t.scan.cornerGroup}>
+          // application, not group: in a screen reader's browse mode the arrow keys move its cursor and never reach the handles.
+          <div role="application" aria-label={t.scan.cornerGroup}>
             {CORNERS.map((c) => {
               const p = handlePoint(c)
               return (
