@@ -162,7 +162,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       got = await extractMissing(extractor, fps, frames, frameNumbers, { signal: source.signal })
     } catch (e) {
       const now = get()
-      if (now.file === file && now.fps === fps && !isAbort(e)) set({ frameError: problemOf(e) })
+      // Each page and preview chunk asks for its own frames, so one bad clip fails once per request, each at its own time: keep the first, so it is shown and read once.
+      if (now.file === file && now.fps === fps && !isAbort(e)) set({ frameError: now.frameError ?? problemOf(e) })
       return
     }
     if (got.size === 0) return
