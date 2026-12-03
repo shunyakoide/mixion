@@ -62,7 +62,7 @@ const Thumb = memo(function Thumb({ index, url, label, source, sourceName, curre
         {url ? <img src={url} alt="" className="aspect-video w-full object-cover" /> : <div className="aspect-video w-full" />}
         <span className="absolute left-1.5 top-1 font-mono text-[10px] leading-[14px] text-white [text-shadow:0_0_3px_rgba(0,0,0,.8)]">{label}</span>
         {MARK[source] && (
-          <span className="absolute bottom-1 right-1.5 text-[10px] leading-[14px] text-white [text-shadow:0_0_3px_rgba(0,0,0,.8)]" aria-hidden>
+          <span className="absolute bottom-1 right-1 rounded-full bg-ink/80 px-1 text-[10px] leading-[14px] text-white" aria-hidden>
             {MARK[source]}
           </span>
         )}
