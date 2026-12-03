@@ -31,7 +31,7 @@ THE SOFTWARE.
 
 ## Lucide
 
-The paths of the Check, ChevronLeft, ChevronRight, ArrowRight and RotateCw icons in `src/components/ui/icons.tsx` are copied from [Lucide](https://lucide.dev), and those of the Upload, Spinner and X icons are adapted from it. Check, ChevronLeft, ChevronRight, ArrowRight, Upload and X are among the icons Lucide derives from [Feather](https://feathericons.com), so both notices apply.
+The paths of the Check, ChevronLeft, ChevronRight, ArrowRight, RotateCw, Printer, Pencil and Download icons in `src/components/ui/icons.tsx` are copied from [Lucide](https://lucide.dev), and those of the Upload, Spinner and X icons are adapted from it. Check, ChevronLeft, ChevronRight, ArrowRight, Upload, Download and X are among the icons Lucide derives from [Feather](https://feathericons.com), so both notices apply.
 
 ```
 ISC License

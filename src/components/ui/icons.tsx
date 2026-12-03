@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react'
 
-// Check, ChevronLeft/Right, ArrowRight and RotateCw copy Lucide's paths; Upload, Spinner and X adapt them
+// Check, ChevronLeft/Right, ArrowRight, RotateCw, Printer, Pencil and Download copy Lucide's paths; Upload, Spinner and X adapt them
 // (ISC; partly Feather, MIT). Notices in public/third-party-notices.md.
 
 type P = SVGProps<SVGSVGElement> & { size?: number }
@@ -92,5 +92,25 @@ export const RotateCw =({ size = 16, ...r }: P) => (
   <svg {...base(size, r)}>
     <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
     <path d="M21 3v5h-5" />
+  </svg>
+)
+export const Printer = ({ size = 16, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+    <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+    <rect x="6" y="14" width="12" height="8" rx="1" />
+  </svg>
+)
+export const Pencil = ({ size = 16, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+    <path d="m15 5 4 4" />
+  </svg>
+)
+export const Download = ({ size = 16, ...r }: P) => (
+  <svg {...base(size, r)}>
+    <path d="M12 15V3" />
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <path d="m7 10 5 5 5-5" />
   </svg>
 )
