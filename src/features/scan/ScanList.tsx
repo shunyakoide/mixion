@@ -9,7 +9,7 @@ import { pageDuplicates } from '../../domain/scan/duplicates'
 const DOT: Record<ScanItem['status'], string> = {
   reading: 'bg-ink-3',
   detecting: 'bg-ink-3',
-  needs_corners: 'bg-warn',
+  needs_corners: 'bg-warn-ink',
   ready: 'bg-ink',
   applying: 'bg-ink',
   applied: 'bg-ok',
@@ -103,18 +103,18 @@ export function ScanList() {
                   <span className="block text-xs leading-4">
                     <span className="opacity-70">{t.scan.status[s.status]}</span>
                     {dup && (
-                      <span className={['font-medium', active ? 'text-white' : 'text-warn'].join(' ')}>
+                      <span className={['font-medium', active ? 'text-white' : 'text-warn-ink'].join(' ')}>
                         {' · '}
                         {t.scan.duplicatePage} · {dup.inUse ? t.scan.duplicateInUse : t.scan.duplicateUnused}
                       </span>
                     )}
                   </span>
                 </span>
-                <span className={['h-2 w-2 shrink-0 rounded-full', active ? 'bg-white' : dup && !dup.inUse ? 'bg-warn' : DOT[s.status]].join(' ')} aria-hidden />
+                <span className={['h-2 w-2 shrink-0 rounded-full', active ? 'bg-white' : dup && !dup.inUse ? 'bg-warn-ink' : DOT[s.status]].join(' ')} aria-hidden />
               </button>
               <button
                 type="button"
-                aria-label={t.scan.remove}
+                aria-label={t.scan.removeFile(s.name)}
                 onClick={(e) => {
                   // Move focus before the row goes, so it lands on the next row (or the one above, or Add scans) instead of the page body.
                   const row = e.currentTarget.closest('li')

@@ -14,7 +14,6 @@ interface PlayerProps {
   /** Set by the parent to jump to a frame (0-based) and pause. */
   seek?: { index: number; nonce: number } | null
   onFrame?: (index: number) => void
-  autoPlay?: boolean
 }
 
 /** Decoded frames kept ahead of the playhead, in bytes; sets how far ahead we read. */
@@ -32,7 +31,7 @@ interface Size {
  * they are shown, so each tick is one `drawImage`; swapping an `<img>` would
  * fetch and decode a full-size JPEG on every frame instead.
  */
-export function Player({ settings, resolved, seek = null, onFrame, autoPlay = true }: PlayerProps) {
+export function Player({ settings, resolved, seek = null, onFrame }: PlayerProps) {
   const t = useT()
   const frames = resolved?.frames ?? null
   const boxRef = useRef<HTMLDivElement>(null)
@@ -41,7 +40,8 @@ export function Player({ settings, resolved, seek = null, onFrame, autoPlay = tr
   /** The frame wanted right now; the canvas catches up when it is decoded. */
   const indexRef = useRef(0)
   const [shown, setShown] = useState(0)
-  const [playing, setPlaying] = useState(autoPlay)
+  // Opens paused for people who asked the system for less motion; the play button still starts it.
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [target, setTarget] = useState<Size | null>(null)
 
   // A seek from the strip pauses and moves the playhead; derived, not synced.

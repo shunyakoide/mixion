@@ -9,7 +9,7 @@ export const LOCALES: { id: Locale; label: string }[] = [
   { id: 'ja', label: '日本語' },
 ]
 
-const dicts: Record<Locale, Dict> = { en, ja }
+export const dicts: Record<Locale, Dict> = { en, ja }
 const STORAGE_KEY = 'mixion.locale'
 
 function isLocale(v: unknown): v is Locale {

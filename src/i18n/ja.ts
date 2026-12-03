@@ -14,7 +14,7 @@ export const ja: Dict = {
     steps: '手順',
     home: '最初の画面に戻る',
     startOverConfirm: '最初の画面に戻りますか？ 読み込んだ動画と取り込んだスキャンは破棄されます。作業内容はどこにも保存されていません。',
-    switchLanguage: '言語を切り替える',
+    switchTo: '日本語に切り替える',
     source: 'GitHub でソースコードを見る',
   },
   steps: {
@@ -54,6 +54,7 @@ export const ja: Dict = {
     backToStart: '最初の画面に戻る',
     previewMeta: (pages, landscape, fps, grid) => `${pages} pages · A4 ${landscape ? '横' : '縦'} · ${fps}fps · ${grid}`,
     pageLabel: (page) => `Page ${page}`,
+    pageImage: (page, first, last) => `ページ ${page}、コマ ${first}〜${last}`,
     drawNotes: [
       'A4 に印刷する。「用紙に合わせる」で縮小されても構わない（四隅のマーカーから位置を復元する）',
       '四隅のマーカー（白黒の模様）と QR の上は塗らない・貼らない。塗ってしまっても四隅を手で指定すれば復元できる',
@@ -137,6 +138,7 @@ export const ja: Dict = {
     addScans: 'スキャンを追加',
     importing: '読み込み中…',
     remove: '削除',
+    removeFile: (name) => `${name} を削除`,
     confirmRestart: '取り込んだページと切り出したコマをすべて消して、やり直しますか？',
     restart: '取り込みをやり直す',
     allDone: (n) => `${n} / ${n} コマが揃いました`,

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { deriveLayout, deriveProblem, deriveSettings, useAppStore } from '../../app/store'
 import { gridPresetsAround, gridPresetsFor } from '../../domain/layout'
 import { FPS_MAX, FPS_MIN, FPS_PRESETS, isValidFps, MAX_PAGES } from '../../domain/settings'
@@ -6,10 +6,12 @@ import { Chip } from '../../components/ui/Chip'
 import { ArrowRight } from '../../components/ui/icons'
 import { useT } from '../../i18n'
 
-function LabelRow({ label, note }: { label: string; note: string | null }) {
+function LabelRow({ id, label, note }: { id: string; label: string; note: string | null }) {
   return (
     <div className="mb-2.5 flex items-baseline justify-between gap-3">
-      <span className="whitespace-nowrap text-[13px] font-semibold tracking-[0.02em]">{label}</span>
+      <h2 id={id} className="whitespace-nowrap text-[13px] font-semibold tracking-[0.02em]">
+        {label}
+      </h2>
       {note && <span className="font-mono text-xs text-ink-3">{note}</span>}
     </div>
   )
@@ -22,6 +24,8 @@ export function SettingsPanel() {
   const layout = deriveLayout(settings)
   const problem = deriveProblem({ info, fps, gridKey })
   const t = useT()
+  const fpsId = useId()
+  const gridId = useId()
   const [custom, setCustom] = useState<string>(FPS_PRESETS.includes(fps as (typeof FPS_PRESETS)[number]) ? '' : String(fps))
   const customActive = custom !== '' && Number(custom) === fps
   const customInvalid = custom !== '' && !isValidFps(Number(custom))
@@ -36,8 +40,8 @@ export function SettingsPanel() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-6">
         <div>
-          <LabelRow label={t.settings.fps} note={t.settings.fpsRange(FPS_MIN, FPS_MAX)} />
-          <div className="flex flex-wrap items-center gap-2">
+          <LabelRow id={fpsId} label={t.settings.fps} note={t.settings.fpsRange(FPS_MIN, FPS_MAX)} />
+          <div role="group" aria-labelledby={fpsId} className="flex flex-wrap items-center gap-2">
             {FPS_PRESETS.map((p) => (
               <Chip key={p} selected={fps === p && !customActive} onClick={() => { setCustom(''); setFps(p) }} disabled={busy}>
                 {p} fps
@@ -52,7 +56,7 @@ export function SettingsPanel() {
               onChange={(e) => onCustom(e.target.value)}
               placeholder={t.settings.customFps}
               disabled={busy}
-              aria-label="custom fps"
+              aria-label={t.settings.customFps}
               aria-invalid={customInvalid || undefined}
               className={[
                 'h-10 w-[88px] rounded-full px-2 text-center text-sm font-medium transition-colors placeholder:text-ink-3 disabled:opacity-35',
@@ -64,8 +68,8 @@ export function SettingsPanel() {
         </div>
 
         <div>
-          <LabelRow label={t.settings.framesPerPage} note={layout ? t.settings.cellMm(layout.cells[0].imageRect.w.toFixed(0), layout.cells[0].imageRect.h.toFixed(0)) : null} />
-          <div className="flex flex-wrap gap-2">
+          <LabelRow id={gridId} label={t.settings.framesPerPage} note={layout ? t.settings.cellMm(layout.cells[0].imageRect.w.toFixed(0), layout.cells[0].imageRect.h.toFixed(0)) : null} />
+          <div role="group" aria-labelledby={gridId} className="flex flex-wrap gap-2">
             {(info ? gridPresetsFor(info) : gridPresetsAround(gridKey)).map((k) => (
               <Chip key={k} selected={gridKey === k} onClick={() => setGrid(k)} disabled={busy}>
                 {k.replace('x', '×')}

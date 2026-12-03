@@ -7,13 +7,15 @@
   --color-paper: #ffffff;
   --color-surface: #f5f5f3;
   --color-ink: #0e0e0e;
-  --color-ink-2: #6b6b68;
-  --color-ink-3: #8b8b88;
+  --color-ink-2: #555552;
+  --color-ink-3: #6e6e6b;
   --color-rule: #ececea;
   --color-rule-2: #e2e2df;
   --color-rule-3: #dcdcd8;
   --color-ok: #1f9d63;
   --color-warn: #c98a2b;
+  /* Warn as text or a solid mark: --color-warn is too light for either on white or surface (2.9:1); it stays for tinted backgrounds. */
+  --color-warn-ink: #94600f;
   --color-danger: #c8362b;
   --shadow-page: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -12px rgba(0, 0, 0, 0.18);
   --shadow-small: 0 1px 2px rgba(0, 0, 0, 0.06);

@@ -15,7 +15,8 @@ export const en = {
     steps: 'Steps',
     home: 'Back to the start',
     startOverConfirm: 'Go back to the start? The loaded video and imported scans will be dropped. Nothing is saved.',
-    switchLanguage: 'Switch language',
+    /** Said in the language it switches to, so the name holds the visible word (English, 日本語). */
+    switchTo: 'Switch to English',
     source: 'Source code on GitHub',
   },
   steps: {
@@ -55,6 +56,7 @@ export const en = {
     backToStart: 'Back to the start',
     previewMeta: (pages: number, landscape: boolean, fps: number, grid: string) => `${pages} pages · A4 ${landscape ? 'landscape' : 'portrait'} · ${fps}fps · ${grid}`,
     pageLabel: (page: number) => `Page ${page}`,
+    pageImage: (page: number, first: number, last: number) => `Page ${page}, frames ${first} to ${last}`,
     drawNotes: [
       'Print on A4. "Fit to page" scaling is fine: the position is recovered from the corner markers.',
       'Do not paint or paste over the four corner markers (the black-and-white patterns) or the QR code. If you do, you can still set the corners by hand.',
@@ -138,6 +140,7 @@ export const en = {
     addScans: 'Add scans',
     importing: 'Loading…',
     remove: 'Remove',
+    removeFile: (name: string) => `Remove ${name}`,
     confirmRestart: 'Remove every imported page and cut frame and start over?',
     restart: 'Start the import over',
     allDone: (n: number) => `${n} / ${n} frames ready`,

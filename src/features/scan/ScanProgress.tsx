@@ -22,7 +22,7 @@ export function ScanProgress({ settings }: { settings: ProjectSettings }) {
   return (
     <div className="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="whitespace-nowrap text-[13px] font-semibold">{t.scan.progressTitle}</span>
+        <h2 className="whitespace-nowrap text-[13px] font-semibold">{t.scan.progressTitle}</h2>
         <span className="whitespace-nowrap text-2xl font-semibold tracking-[-0.03em] tabular-nums">
           {done}
           <span className="text-[13px] font-medium text-ink-3"> / {settings.frameCount}</span>
