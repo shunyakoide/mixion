@@ -30,6 +30,8 @@ describe('decidePage', () => {
   })
   it('3. keeps the page of an earlier QR read when this read found none, ahead of the markers', () => {
     expect(decide(scan({ page: 2, pageSource: 'qr', qr: buildQrPayload(settings, 2) }), noQr, 1)).toEqual({ page: 2, pageSource: 'qr' })
+    // Only a page whose QR was read keeps it.
+    expect(decide(scan({ page: 2, pageSource: 'qr' }), noQr, 1)).toEqual({ page: 1, pageSource: 'marker' })
   })
   it('4. takes the markers when they name a page the project has', () => {
     expect(decide(scan({ page: 1, pageSource: 'order' }), noQr, 2)).toEqual({ page: 2, pageSource: 'marker' })
