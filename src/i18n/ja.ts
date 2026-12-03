@@ -21,6 +21,7 @@ export const ja: Dict = {
     print: 'Print',
     scan: 'Scan',
     animate: 'Animate',
+    done: '済み',
     animateLocked: 'Scan でコマを 1 つ以上切り出すと開けます',
   },
   print: {

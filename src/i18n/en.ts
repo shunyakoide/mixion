@@ -22,6 +22,7 @@ export const en = {
     print: 'Print',
     scan: 'Scan',
     animate: 'Animate',
+    done: 'done',
     animateLocked: 'Opens once at least one frame has been cut in Scan',
   },
   print: {
