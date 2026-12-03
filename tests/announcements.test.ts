@@ -76,6 +76,10 @@ describe('PDF and PNG save', () => {
     expect(region('alert')).toBe(en.app.cannotDecode('av01'))
     useAppStore.setState({ frameError: { code: 'frameFailed', at: 0.375 } })
     expect(region('alert')).toBe(en.errors.frameFailed(0.375))
+    // The same failure from the next chunk of frames is not read again.
+    const n = useAnnouncer.getState().alert.n
+    useAppStore.setState({ frameError: { code: 'frameFailed', at: 0.375 } })
+    expect(useAnnouncer.getState().alert.n).toBe(n)
     useDemoStore.setState({ error: { code: 'sampleLoadFailed', status: 404 } })
     expect(region('alert')).toBe(en.demo.sampleLoadFailed(404))
   })
