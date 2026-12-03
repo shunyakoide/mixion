@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { describeProblem } from '../../app/describe'
 import { useScanStore, type ScanItem } from '../../app/scanStore'
 import { AlertDialog } from '../../components/ui/AlertDialog'
+import { focusMainHeading } from '../../components/ui/focusHeading'
 import { Upload, X } from '../../components/ui/icons'
 import { framesPerPage } from '../../domain/frameMap'
 import { useT } from '../../i18n'
@@ -30,11 +31,7 @@ function sortByPage(scans: ScanItem[]): ScanItem[] {
 /** Focus is lost when Add scans is disabled (importing) or gone with the list (no project, last page); fall back to the heading. */
 function focusHeadingIfLost() {
   if (document.activeElement && document.activeElement !== document.body) return
-  const heading = document.querySelector<HTMLElement>('main h1')
-  if (heading) {
-    heading.tabIndex = -1
-    heading.focus()
-  }
+  focusMainHeading()
 }
 
 export function ScanList() {

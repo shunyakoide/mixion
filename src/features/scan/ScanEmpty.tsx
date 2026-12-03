@@ -53,11 +53,12 @@ export function ScanEmpty() {
       </ol>
 
       <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+        {/* These keep their names when opened: aria-expanded says open or closed, so the name saying it too is read twice. */}
         <Button variant="link" aria-expanded={showNotes} aria-controls={notesId} onClick={() => setShowNotes((v) => !v)}>
-          {showNotes ? t.scan.hideNotes : t.scan.showNotes}
+          {t.scan.drawingNotes}
         </Button>
         <Button variant="link" aria-expanded={manual} aria-controls={manualId} onClick={() => setManual((v) => !v)}>
-          {manual ? t.common.close : t.scan.manualOpen}
+          {t.scan.manualOpen}
         </Button>
         {hasVideo && (
           <Button

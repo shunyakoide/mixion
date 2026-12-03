@@ -10,6 +10,11 @@ export interface RgbaImage {
   data: Uint8ClampedArray<ArrayBuffer>
 }
 
+/** Brightness (0–255, not rounded) of the pixel at byte offset `i`, Rec. 601 weights. Marker search, marker reading and the QR pass all threshold on this same value. */
+export function luma(d: Uint8ClampedArray, i: number): number {
+  return (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000
+}
+
 /**
  * Grayscale copy with every dark feature thinned by one pixel on each side
  * (a 3×3 maximum filter). Ink spreads when a page is printed, so black QR
@@ -19,7 +24,7 @@ export interface RgbaImage {
 export function thinBlack(img: RgbaImage): RgbaImage {
   const { width: w, height: h, data: d } = img
   const gray = new Uint8Array(w * h)
-  for (let i = 0, p = 0; i < gray.length; i++, p += 4) gray[i] = (d[p] * 299 + d[p + 1] * 587 + d[p + 2] * 114) / 1000
+  for (let i = 0, p = 0; i < gray.length; i++, p += 4) gray[i] = luma(d, p)
   // Separable max: rows first, then columns.
   const rows = new Uint8Array(w * h)
   for (let y = 0; y < h; y++) {

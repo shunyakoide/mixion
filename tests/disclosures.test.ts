@@ -30,24 +30,38 @@ function expectOpens(button: HTMLElement) {
   return target!
 }
 
+/** A disclosure keeps its name open and closed; only aria-expanded changes, so the state is read once. */
+function expectSameNameBothWays(name: string) {
+  const button = screen.getByRole('button', { name, expanded: false })
+  fireEvent.click(button)
+  expect(screen.getByRole('button', { name, expanded: true })).toBe(button)
+  fireEvent.click(button)
+  expect(screen.getByRole('button', { name, expanded: false })).toBe(button)
+}
+
 describe('Scan first screen', () => {
   it('says whether the drawing notes are open and where they are', () => {
     render(createElement(ScanEmpty))
-    const notes = expectOpens(screen.getByRole('button', { name: 'Show the drawing notes' }))
+    const notes = expectOpens(screen.getByRole('button', { name: 'Drawing notes' }))
     expect(notes.tagName).toBe('UL')
-    const button = screen.getByRole('button', { name: 'Hide the drawing notes' })
-    fireEvent.click(button)
-    expect(button.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('says whether the hand-entry form is open and where it is', () => {
     render(createElement(ScanEmpty))
     const form = expectOpens(screen.getByRole('button', { name: 'QR unreadable? Enter the settings by hand' }))
     expect(form.querySelector('input')).not.toBeNull()
-    const button = screen.getByRole('button', { name: 'Close' })
-    fireEvent.click(button)
-    expect(button.getAttribute('aria-expanded')).toBe('false')
   })
+
+  for (const [locale, names] of [
+    ['en', ['Drawing notes', 'QR unreadable? Enter the settings by hand']],
+    ['ja', ['描くときの注意', 'QR が読めない場合: 設定を手で入力する']],
+  ] as const) {
+    it(`keeps both buttons' names when they open and close (${locale})`, () => {
+      useLocaleStore.getState().setLocale(locale)
+      render(createElement(ScanEmpty))
+      for (const name of names) expectSameNameBothWays(name)
+    })
+  }
 })
 
 describe('Scan settings pill', () => {

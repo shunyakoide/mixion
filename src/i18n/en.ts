@@ -126,8 +126,7 @@ export const en = {
       ['Automatic cut', 'The QR and corner markers are read and the frames go back in order'],
       ['Check', 'Make sure the green frame lines up, then go to Animate'],
     ] as [string, string][],
-    showNotes: 'Show the drawing notes',
-    hideNotes: 'Hide the drawing notes',
+    drawingNotes: 'Drawing notes',
     manualOpen: 'QR unreadable? Enter the settings by hand',
     tryWithoutPaper: 'Check the flow before printing: import the printed pages as they are',
     status: {
