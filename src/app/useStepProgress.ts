@@ -1,4 +1,4 @@
-import { useAnimateStore } from './animateStore'
+import { exportIsCurrent, useAnimateStore } from './animateStore'
 import { useScanStore } from './scanStore'
 import { STEP_ORDER, useAppStore, type Step } from './store'
 import { useT } from '../i18n'
@@ -21,7 +21,9 @@ export interface StepInfo {
 export function useStepProgress(): { steps: StepInfo[]; current: Step; currentIndex: number } {
   const current = useAppStore((s) => s.step)
   const printDone = useAppStore((s) => s.status === 'done')
-  const applied = useScanStore((s) => s.outputFrames.size)
+  const cut = useScanStore((s) => s.outputFrames)
+  const settings = useScanStore((s) => s.settings)
+  const applied = cut.size
   const exported = useAnimateStore((s) => s.exported)
   const t = useT()
 
@@ -32,7 +34,7 @@ export function useStepProgress(): { steps: StepInfo[]; current: Step; currentIn
       id: 'animate',
       index: 2,
       label: t.steps.animate,
-      done: exported.mp4 !== null || exported.gif !== null,
+      done: exportIsCurrent(exported.mp4, cut, settings) || exportIsCurrent(exported.gif, cut, settings),
       enabled: applied > 0,
       lockedHint: applied > 0 ? undefined : t.steps.animateLocked,
     },

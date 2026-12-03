@@ -1,6 +1,6 @@
 import { useScanStore } from './scanStore'
 import { useAppStore } from './store'
-import { startOver } from './demo'
+import { startOver } from './startOver'
 import { useT } from '../i18n'
 
 /** Back to the start page. Real work is only dropped after a confirmation; the sample goes straight back. */

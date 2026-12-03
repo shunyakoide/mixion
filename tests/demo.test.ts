@@ -28,7 +28,8 @@ vi.mock('../src/lib/print/renderPage', () => ({
   renderPageToBlob: () => new Promise((resolve, reject) => pending.renders.push({ resolve: () => resolve({ blob: new Blob(['page'], { type: 'image/png' }) }), reject })),
 }))
 
-import { startOver, useDemoStore } from '../src/app/demo'
+import { useDemoStore } from '../src/app/demo'
+import { startOver } from '../src/app/startOver'
 import { useScanStore, type ScanItem } from '../src/app/scanStore'
 import { useAppStore } from '../src/app/store'
 import { PrintStep } from '../src/features/print/PrintStep'

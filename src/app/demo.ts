@@ -21,7 +21,7 @@ export const useDemoStore = create<DemoState>(() => ({ running: false, label: nu
 
 const SAMPLE_URL = `${import.meta.env.BASE_URL}sample.mp4`
 
-/** The running demo's stop switch; `startOver` pulls it, so an earlier run cannot write into the next one. */
+/** The running demo's stop switch; `startOver` pulls it (`stopDemo`), so an earlier run cannot write into the next one. */
 let run = new AbortController()
 
 /** Load the bundled sample clip as if the user had dropped it. */
@@ -94,13 +94,7 @@ export async function runScanWithoutPaper(): Promise<void> {
   }
 }
 
-/** Back to the empty start page, dropping the video, the scans and everything made from them. */
-export function startOver(): void {
+/** Stop the running demo where it is; `startOver` calls it before emptying the stores. */
+export function stopDemo(): void {
   run.abort()
-  // Drop ?sample, otherwise the start page would load the sample clip again on mount.
-  if (location.search) history.replaceState(null, '', location.pathname + location.hash)
-  useScanStore.getState().reset()
-  useAppStore.getState().clearVideo()
-  useAppStore.getState().setStep('print')
-  useDemoStore.setState({ running: false, label: null, error: null })
 }
