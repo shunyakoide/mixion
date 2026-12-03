@@ -6,7 +6,7 @@
  */
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
 import { useAppStore } from '../src/app/store'
 import { useScanStore, type ScanItem } from '../src/app/scanStore'
@@ -16,6 +16,11 @@ import { ScanList } from '../src/features/scan/ScanList'
 import { LanguageToggle } from '../src/i18n/LanguageToggle'
 import { useLocaleStore, type Locale } from '../src/i18n'
 import type { ProjectSettings } from '../src/domain/settings'
+
+// Before App is imported, which reads the first screen's title from the document.
+vi.hoisted(() => {
+  document.title = 'Home title'
+})
 
 const settings: ProjectSettings = { projectId: 'abc123', fps: 8, grid: { cols: 4, rows: 3 }, frameCount: 24, pageCount: 2, dims: { width: 1920, height: 1080 } } as ProjectSettings
 
@@ -69,12 +74,12 @@ describe('header and page title', () => {
   it('names the logo by what it does, and titles the page after the step', () => {
     render(createElement(App))
     expect(screen.getByRole('button', { name: 'mixion, Back to the start' })).toBeTruthy()
-    const home = document.title
+    expect(document.title).toBe('Home title')
     act(() => useAppStore.getState().setStep('scan'))
     expect(document.title).toBe('Scan — Mixion')
     act(() => at('ja'))
     expect(screen.getByRole('button', { name: 'mixion, 最初の画面に戻る' })).toBeTruthy()
     act(() => useAppStore.getState().setStep('print'))
-    expect(document.title).toBe(home)
+    expect(document.title).toBe('Home title')
   })
 })
