@@ -77,13 +77,3 @@ export async function runScanWithoutPaper(): Promise<void> {
     useDemoStore.setState({ running: false, label: null, error: describeError(e) })
   }
 }
-
-/** Back to the empty start page, dropping the video, the scans and everything made from them. */
-export function startOver(): void {
-  // Drop ?sample, otherwise the start page would load the sample clip again on mount.
-  if (location.search) history.replaceState(null, '', location.pathname + location.hash)
-  useScanStore.getState().reset()
-  useAppStore.getState().clearVideo()
-  useAppStore.getState().setStep('print')
-  useDemoStore.setState({ running: false, label: null, error: null })
-}

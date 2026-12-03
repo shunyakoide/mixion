@@ -49,7 +49,7 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
   const bitrate = mp4Bitrate(dims, options.quality)
 
   const run = (kind: ExportKind) => {
-    if (resolved) void exportVideo(kind, { settings, frames: resolved.frames, size, dims, bitrate, gifWidth, withAudio: audioOn })
+    if (resolved) void exportVideo(kind, { settings, frames: resolved.frames, from: resolved.from, size, dims, bitrate, gifWidth, withAudio: audioOn })
   }
   const noteText = note ? describeExportNote(note, t) : null
 

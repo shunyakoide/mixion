@@ -5,7 +5,6 @@ import { pageToScanHomography, reprojectionError, type Homography } from '../dom
 import type { Corner, Point } from '../domain/layout'
 import { layoutFromSettings, settingsFromQr, type ProjectSettings, type QrPayload } from '../domain/settings'
 import { cuttable, mergePrepared, statusFor, type Prepared } from './mergePrepared'
-import { useAnimateStore } from './animateStore'
 import { QR_QUICK_PASSES, QR_THOROUGH_PASSES, readPageQr, type QrRead } from '../lib/qrPage'
 import type { QrReadFailure } from '../domain/scan/qrRead'
 import { detectMarkers, detectMarkersBlind, type BlindDetectResult } from '../domain/scan/detectMarkers'
@@ -82,7 +81,7 @@ interface ScanState {
   redetectScan: (id: string) => Promise<void>
   setManualSettings: (settings: ProjectSettings) => void
   clearSettings: () => void
-  /** Forget everything: scans, cut frames, settings, and the Animate store with them. */
+  /** Forget everything: scans, cut frames and settings. Starting over resets the other stores too (`startOver`). */
   reset: () => void
   /** Drop the imported pages and cut frames to start the import over. Manual settings survive; QR-restored ones come back with the next import. */
   clearScans: () => void
@@ -265,8 +264,6 @@ export const useScanStore = create<ScanState>((set, get) => ({
       settings: s.settingsSource === 'manual' ? s.settings : null,
       settingsSource: s.settingsSource === 'manual' ? 'manual' : null,
     }))
-    // What was exported came from frames that are gone now.
-    useAnimateStore.getState().forgetExports()
   },
 
   reset: () => {
@@ -282,8 +279,6 @@ export const useScanStore = create<ScanState>((set, get) => ({
       importError: null,
       skippedDuplicates: [],
     })
-    // Animate builds on these frames: the original video and the export record go with them.
-    useAnimateStore.getState().reset()
   },
 
   applyScan: async (id) => {

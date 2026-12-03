@@ -35,6 +35,7 @@ beforeEach(() => {
   useLocaleStore.getState().setLocale('en')
   useAnnouncer.setState({ status: { text: '', n: 0 }, alert: { text: '', n: 0 } })
   useScanStore.getState().reset()
+  useAnimateStore.getState().reset()
   stop = watchAnnouncements()
 })
 afterEach(() => stop())

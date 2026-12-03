@@ -32,9 +32,12 @@ import { GRID_PRESETS } from '../src/domain/layout'
 import { createProjectSettings } from '../src/domain/settings'
 
 const settings = createProjectSettings({ projectId: 'test', fps: 8, grid: GRID_PRESETS['2x2'], dims: { width: 640, height: 360 }, duration: 1 })
+const frames = Array.from({ length: 8 }, (_, i) => new Blob([`f${i}`]))
+const cut = new Map(frames.map((blob, i) => [i + 1, { blob }]))
 const job = (over: Partial<ExportJob> = {}): ExportJob => ({
   settings,
-  frames: Array.from({ length: 8 }, (_, i) => new Blob([`f${i}`])),
+  frames,
+  from: cut,
   size: 'source',
   dims: { width: 640, height: 360 },
   bitrate: 1e6,
@@ -73,7 +76,7 @@ describe('exportVideo', () => {
     await done
     const s = useAnimateStore.getState()
     expect(s.exporting).toBeNull()
-    expect(s.exported).toEqual({ mp4: 'mixion-test-8fps-480p.mp4', gif: null })
+    expect(s.exported).toEqual({ mp4: { name: 'mixion-test-8fps-480p.mp4', from: cut, settings }, gif: null })
     expect(s.exportNote).toEqual({ kind: 'mp4', bytes: 1024 * 1024, audioCopied: false, audioNote: null })
     expect(s.exportError).toBeNull()
   })
@@ -149,7 +152,7 @@ describe('exportVideo', () => {
     await until('saves')
     pending.saves.shift()!.resolve('saved')
     await second
-    expect(useAnimateStore.getState().exported).toEqual({ mp4: null, gif: 'mixion-test-8fps.gif' })
+    expect(useAnimateStore.getState().exported).toEqual({ mp4: null, gif: { name: 'mixion-test-8fps.gif', from: cut, settings } })
   })
 
   it('ignores a second click while one runs', async () => {
