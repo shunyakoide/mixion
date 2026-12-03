@@ -75,3 +75,38 @@ jobs:
           cache: npm
       - if: env.CLOUDFLARE_API_TOKEN != ''
         run: npm ci && npm run build && npx --yes wrangler@4.170.0 deploy
+
+  # Uploads each pull request as a preview version of the Worker at pr-<number>-mixion.shunyakoide.workers.dev
+  # without touching production, and links it in a comment. Skipped until the secrets exist.
+  # Never for forks: their code must not run with the token (no pull_request_target); the owner previews those by hand.
+  preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: preview-${{ github.event.number }}
+      cancel-in-progress: true
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::CLOUDFLARE_API_TOKEN is not set; skipping the preview."
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/checkout@v4
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm ci && npm run build && npx --yes wrangler@4.170.0 versions upload --preview-alias pr-${{ github.event.number }}
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh pr comment ${{ github.event.number }} --edit-last --create-if-none
+          --body "Preview of ${{ github.event.pull_request.head.sha }}: https://pr-${{ github.event.number }}-mixion.shunyakoide.workers.dev/"

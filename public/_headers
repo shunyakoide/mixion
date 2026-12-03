@@ -1,0 +1,3 @@
+# Keep the workers.dev address and the per-branch preview URLs out of search; the custom domain is not matched.
+https://:sub.shunyakoide.workers.dev/*
+  X-Robots-Tag: noindex
