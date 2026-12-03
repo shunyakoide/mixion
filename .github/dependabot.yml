@@ -1,0 +1,8 @@
+# Only GitHub Actions: keeps the SHA-pinned actions in ci.yml current.
+# npm gets no version updates on purpose; Dependabot security updates open PRs for vulnerable packages.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
