@@ -37,6 +37,7 @@ export async function loadSampleVideo(signal?: AbortSignal): Promise<void> {
 
 /** Render every printed page to an image and import them as scans. Needs a loaded video. */
 async function importPrintedPages(signal: AbortSignal, onProgress?: (label: string) => void): Promise<void> {
+  throwIfAborted(signal)
   const app = useAppStore.getState()
   const settings = deriveSettings(app)
   if (!settings) throw new Error(t().demo.loadVideoFirst)
