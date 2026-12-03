@@ -2,9 +2,9 @@ import { create } from 'zustand'
 import { problemOf, type Problem } from './problem'
 import { framesOnPage, framesPerPage } from '../domain/frameMap'
 import { pageToScanHomography, reprojectionError, type Homography } from '../domain/homography'
-import type { Corner, Point } from '../domain/layout'
+import { CORNERS, type Corner, type Point } from '../domain/layout'
 import { layoutFromSettings, settingsFromQr, type ProjectSettings, type QrPayload } from '../domain/settings'
-import { cuttable, mergePrepared, statusFor, type Prepared } from './mergePrepared'
+import { cuttable, isBusy, mergePrepared, statusFor, type Prepared } from './mergePrepared'
 import { QR_QUICK_PASSES, type QrRead, type QrReadFailure } from '../domain/scan/qrRead'
 import { readPage, type ReadPageOptions } from '../domain/scan/readPage'
 import { warmUpWarpPool, warpCells } from '../workers/warpPool'
@@ -105,15 +105,16 @@ async function prepareScan(file: File, settings: ProjectSettings | null, options
   return { ...read, file: out, width, height }
 }
 
+type ScanData = Pick<ScanState, 'scans' | 'selectedId' | 'outputFrames' | 'importing' | 'importError' | 'skippedDuplicates'>
+type SettingsData = Pick<ScanState, 'settings' | 'settingsSource'>
+
+/** No pages, no cut frames, no import under way. A function, so every reset gets its own Map. */
+const noScans = (): ScanData => ({ scans: [], selectedId: null, outputFrames: new Map(), importing: false, importError: null, skippedDuplicates: [] })
+const NO_SETTINGS: SettingsData = { settings: null, settingsSource: null }
+
 export const useScanStore = create<ScanState>((set, get) => ({
-  settings: null,
-  settingsSource: null,
-  scans: [],
-  selectedId: null,
-  outputFrames: new Map(),
-  importing: false,
-  importError: null,
-  skippedDuplicates: [],
+  ...NO_SETTINGS,
+  ...noScans(),
   dismissSkipped: () => set({ skippedDuplicates: [] }),
 
   importScans: (files) => {
@@ -142,17 +143,10 @@ export const useScanStore = create<ScanState>((set, get) => ({
 
   select: (id) => set({ selectedId: id }),
 
-  setPage: (id, page) =>
-    set((s) => ({
-      scans: s.scans.map((x) => (x.id === id ? statusUpdate({ ...x, page, pageSource: 'manual', status: x.status === 'applied' ? 'needs_corners' : x.status }) : x)),
-    })),
+  setPage: (id, page) => editScan(id, () => ({ page, pageSource: 'manual' })),
 
   setCorner: (id, corner, point) =>
-    set((s) => ({
-      scans: s.scans.map((x) =>
-        x.id === id ? statusUpdate({ ...x, corners: { ...x.corners, [corner]: point }, cornerSource: 'manual', missingCorners: x.missingCorners.filter((c) => c !== corner), status: x.status === 'applied' ? 'needs_corners' : x.status, error: null }) : x,
-      ),
-    })),
+    editScan(id, (x) => ({ corners: { ...x.corners, [corner]: point }, cornerSource: 'manual', missingCorners: x.missingCorners.filter((c) => c !== corner), error: null })),
 
   resetCorners: (id) =>
     set((s) => ({
@@ -160,14 +154,7 @@ export const useScanStore = create<ScanState>((set, get) => ({
     })),
 
   restoreDetectedCorners: (id) =>
-    set((s) => ({
-      scans: s.scans.map((x) => {
-        if (x.id !== id) return x
-        const corners = { ...x.detectedCorners }
-        const missing = ([0, 1, 2, 3] as Corner[]).filter((c) => corners[c] === undefined)
-        return statusUpdate({ ...x, corners, cornerSource: 'auto', missingCorners: missing, status: x.status === 'applied' ? 'needs_corners' : x.status, error: null })
-      }),
-    })),
+    editScan(id, (x) => ({ corners: { ...x.detectedCorners }, cornerSource: 'auto', missingCorners: CORNERS.filter((c) => x.detectedCorners[c] === undefined), error: null })),
 
   rotateScan: (id) => reanalyze(id, { forceTurns: 1, autoRotate: false }),
 
@@ -178,34 +165,11 @@ export const useScanStore = create<ScanState>((set, get) => ({
   clearSettings: () => set({ settings: null, settingsSource: null }),
 
   clearScans: () => {
-    generation++
-    for (const item of get().scans) URL.revokeObjectURL(item.url)
-    set((s) => ({
-      scans: [],
-      selectedId: null,
-      outputFrames: new Map(),
-      importing: false,
-      importError: null,
-      skippedDuplicates: [],
-      settings: s.settingsSource === 'manual' ? s.settings : null,
-      settingsSource: s.settingsSource === 'manual' ? 'manual' : null,
-    }))
+    const { settings, settingsSource } = get()
+    dropScans(settingsSource === 'manual' ? { settings, settingsSource } : NO_SETTINGS)
   },
 
-  reset: () => {
-    generation++
-    for (const item of get().scans) URL.revokeObjectURL(item.url)
-    set({
-      settings: null,
-      settingsSource: null,
-      scans: [],
-      selectedId: null,
-      outputFrames: new Map(),
-      importing: false,
-      importError: null,
-      skippedDuplicates: [],
-    })
-  },
+  reset: () => dropScans(NO_SETTINGS),
 
   applyScan: async (id) => {
     const { settings } = get()
@@ -258,6 +222,21 @@ export const useScanStore = create<ScanState>((set, get) => ({
     if (get().scans.find((x) => x.id === id)?.status === 'ready') await get().applyScan(id)
   },
 }))
+
+/** Empty the list for `reset` and `clearScans`, keeping `settings`, and stop work started on the old list. */
+function dropScans(settings: SettingsData): void {
+  generation++
+  for (const item of useScanStore.getState().scans) URL.revokeObjectURL(item.url)
+  useScanStore.setState({ ...noScans(), ...settings })
+}
+
+/**
+ * A hand edit of the scan `id`: take `change(scan)` and work the status out again. An applied scan
+ * is no longer applied, its cut frames no longer match; a scan being read or cut stays busy.
+ */
+function editScan(id: string, change: (x: ScanItem) => Partial<ScanItem>): void {
+  updateScan(id, (x) => statusUpdate({ ...x, ...change(x), status: x.status === 'applied' ? 'needs_corners' : x.status }))
+}
 
 /** Replace the scan `id` with `change(scan)`; nothing happens when it is no longer listed. */
 function updateScan(id: string, change: (x: ScanItem) => ScanItem): void {
@@ -399,7 +378,7 @@ async function importBatch(files: File[], gen: number): Promise<void> {
   // Pages read before any QR fixed the settings had no layout to work with; give them one now.
   if (get().settings) {
     for (const x of get().scans) {
-      if (x.page === null && x.status !== 'applied' && x.status !== 'applying' && x.status !== 'error') await reanalyze(x.id, { autoRotate: true })
+      if (x.page === null && !isBusy(x.status) && x.status !== 'applied' && x.status !== 'error') await reanalyze(x.id, { autoRotate: true })
     }
   }
   set({ importing: false })
@@ -430,7 +409,7 @@ function takeOver(id: string, prepared: Prepared): void {
 /** Run `prepareScan` again on an imported page and take over its image, corners and page number. */
 async function reanalyze(id: string, options: { forceTurns?: number; autoRotate: boolean }): Promise<void> {
   const item = useScanStore.getState().scans.find((x) => x.id === id)
-  if (!item || item.status === 'reading' || item.status === 'detecting' || item.status === 'applying') return
+  if (!item || isBusy(item.status)) return
   updateScan(id, (x) => ({ ...x, status: 'detecting', error: null }))
   await readScan(id, options)
 }

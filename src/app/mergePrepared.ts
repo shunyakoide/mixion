@@ -49,21 +49,12 @@ export interface Merged {
  * Settings come from the QR when there are none yet or they were typed in, and the
  * QR belongs to this project.
  *
- * Page, first match wins:
- *   1. the QR, when it belongs to this project
- *   2. a page chosen by hand
- *   3. an earlier QR read of this page, when this read failed (a rotate that loses the code does not lose the page)
- *   4. the corner markers, when they name a page the project has
- *   5. the page this scan already had from its markers or from import order
- *   6. the first page nobody holds, in import order
- * A QR from another project, read now or earlier, ends the list at 2: the page is not cut until
- * someone says which page it is. The same goes for a page of this project printed with other
- * settings (another grid or fps), which would be cut along the wrong lines.
+ * The page number comes from `decidePage`.
  *
  * Corners are whatever the detector found this time; nothing hand-placed survives.
  */
 export function mergePrepared(item: ScanItem, p: Prepared, ctx: MergeContext): Merged {
-  const { qr, markerPage } = p
+  const { qr } = p
   let { settings, settingsSource } = ctx
   // What the page's QR says, from this read or an earlier one: a code that stops reading after a turn still counts.
   const known = qr.ok ? qr.payload : item.qr
@@ -74,35 +65,9 @@ export function mergePrepared(item: ScanItem, p: Prepared, ctx: MergeContext): M
     settingsSource = 'qr'
   }
 
-  const keepEarlierRead = !qr.ok && !otherProject && item.pageSource === 'qr' && item.qr !== null && item.page !== null
-  const keepEarlierGuess = !qr.ok && !otherProject && (item.pageSource === 'marker' || item.pageSource === 'order') && item.page !== null
-  let page: number | null = null
-  let pageSource: ScanItem['pageSource'] = null
-  if (qr.ok && !otherProject) {
-    page = qr.payload.pg
-    pageSource = 'qr'
-  } else if (item.pageSource === 'manual' && item.page !== null) {
-    page = item.page
-    pageSource = 'manual'
-  } else if (otherProject) {
-    // Stays unplaced.
-  } else if (keepEarlierRead) {
-    page = item.page
-    pageSource = 'qr'
-  } else if (markerPage !== null && settings && markerPage <= settings.pageCount) {
-    page = markerPage
-    pageSource = 'marker'
-  } else if (keepEarlierGuess) {
-    page = item.page
-    pageSource = item.pageSource
-  } else if (settings) {
-    page = firstUnusedPage(ctx.scans, item.id, settings.pageCount)
-    if (page !== null) pageSource = 'order'
-  }
-
-  let qrNote: QrNote | null = null
-  if (stranger) qrNote = stranger
-  else if (!qr.ok && !keepEarlierRead) qrNote = qr.failure
+  const { page, pageSource } = decidePage(item, p, settings, ctx.scans, otherProject)
+  // A page kept from an earlier QR read says nothing about this read failing.
+  const qrNote: QrNote | null = stranger ?? (!qr.ok && pageSource !== 'qr' ? qr.failure : null)
 
   const merged: ScanItem = {
     ...item,
@@ -124,6 +89,38 @@ export function mergePrepared(item: ScanItem, p: Prepared, ctx: MergeContext): M
     fitError: null,
   }
   return { item: { ...merged, status: statusFor(merged) }, settings, settingsSource }
+}
+
+/**
+ * The page number of `item` after a read, first match wins:
+ *   1. the QR, when it belongs to this project
+ *   2. a page chosen by hand
+ *   A QR from another project, read now or earlier, ends the list here: the page is not cut until
+ *   someone says which page it is. The same goes for a page of this project printed with other
+ *   settings (another grid or fps), which would be cut along the wrong lines.
+ *   3. an earlier QR read of this page, when this read failed (a rotate that loses the code does not lose the page)
+ *   4. the corner markers, when they name a page the project has
+ *   5. the page this scan already had from its markers or from import order
+ *   6. the first page nobody holds, in import order
+ * `settings` are those after the read; `scans` are every listed scan.
+ */
+export function decidePage(
+  item: ScanItem,
+  p: Pick<Prepared, 'qr' | 'markerPage'>,
+  settings: ProjectSettings | null,
+  scans: ScanItem[],
+  otherProject: boolean,
+): Pick<ScanItem, 'page' | 'pageSource'> {
+  const { qr, markerPage } = p
+  if (qr.ok && !otherProject) return { page: qr.payload.pg, pageSource: 'qr' }
+  if (item.pageSource === 'manual' && item.page !== null) return { page: item.page, pageSource: 'manual' }
+  if (otherProject) return { page: null, pageSource: null }
+  // From here on this read found no QR: rule 1 took every QR of this project.
+  if (item.pageSource === 'qr' && item.qr !== null && item.page !== null) return { page: item.page, pageSource: 'qr' }
+  if (markerPage !== null && settings && markerPage <= settings.pageCount) return { page: markerPage, pageSource: 'marker' }
+  if ((item.pageSource === 'marker' || item.pageSource === 'order') && item.page !== null) return { page: item.page, pageSource: item.pageSource }
+  const page = settings ? firstUnusedPage(scans, item.id, settings.pageCount) : null
+  return { page, pageSource: page === null ? null : 'order' }
 }
 
 /**
@@ -167,9 +164,14 @@ export function cuttable<T extends Pick<ScanItem, 'corners' | 'page'>>(item: T):
   return cornersComplete(item.corners) && cornersConsistent(item.corners) && item.page !== null
 }
 
+/** Whether the scan is being read or cut: its status is not worked out from its fields until that ends. */
+export function isBusy(status: ScanStatus): boolean {
+  return status === 'reading' || status === 'detecting' || status === 'applying'
+}
+
 /** The status a scan derives from its fields, once it is not busy or broken. */
 export function statusFor(item: ScanItem): ScanStatus {
-  if (item.status === 'applied' || item.status === 'applying' || item.status === 'reading' || item.status === 'detecting') return item.status
+  if (isBusy(item.status) || item.status === 'applied') return item.status
   if (item.error) return 'error'
   return cuttable(item) ? 'ready' : 'needs_corners'
 }

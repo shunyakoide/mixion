@@ -4,7 +4,7 @@
  * which the app gives from a decoded image (`src/lib/bitmapPage.ts`) and the
  * tests from RGBA they painted or loaded.
  */
-import type { Corner, Point } from '../layout'
+import { CORNERS, type Corner, type Point } from '../layout'
 import { layoutFromSettings, settingsFromQr, type ProjectSettings } from '../settings'
 import { detectMarkers, detectMarkersBlind, type BlindDetectResult } from './detectMarkers'
 import { orientationMismatch, quarterTurnsToUpright, rotateQrCorners } from './orientation'
@@ -44,8 +44,6 @@ export interface PageRead<P> {
   /** Degrees clockwise the page was turned here. */
   rotation: number
 }
-
-const ALL_CORNERS: Corner[] = [0, 1, 2, 3]
 
 /**
  * Read the QR, turn the page upright when it was scanned sideways, and find the corner markers.
@@ -107,7 +105,7 @@ export async function readPage<P extends ScanPage<P>>(first: P, settings: Projec
       if (qr.ok) {
         const r = detectMarkers(page.rgba(), layout, qr.corners)
         lap('detect')
-        detected = { corners: r.corners, missing: ALL_CORNERS.filter((c) => !r.found.includes(c)) }
+        detected = { corners: r.corners, missing: CORNERS.filter((c) => !r.found.includes(c)) }
       } else if (blind) {
         let r = blind
         if (r.turns !== 0 && options.forceTurns === undefined) {
@@ -116,7 +114,7 @@ export async function readPage<P extends ScanPage<P>>(first: P, settings: Projec
           lap('blind again')
         }
         markerPage = r.page
-        if (r.found.length > 0) detected = { corners: r.corners, missing: ALL_CORNERS.filter((c) => !r.found.includes(c)) }
+        if (r.found.length > 0) detected = { corners: r.corners, missing: CORNERS.filter((c) => !r.found.includes(c)) }
       }
     } catch {
       detected = null
