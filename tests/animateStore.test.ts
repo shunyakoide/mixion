@@ -152,7 +152,7 @@ describe('resolveFrames', () => {
     expect(useAnimateStore.getState().original).toBeNull()
   })
   it('returns an empty list for a project without frames', async () => {
-    await expect(useAnimateStore.getState().resolveFrames({ ...settings, frameCount: 0 }, cut())).resolves.toEqual({ frames: [], sources: [] })
+    await expect(useAnimateStore.getState().resolveFrames({ ...settings, frameCount: 0 }, cut())).resolves.toEqual({ frames: [], sources: [], from: cut() })
   })
 })
 
@@ -203,13 +203,5 @@ describe('loadOriginal', () => {
     await next
     expect(useAnimateStore.getState().original?.file.name).toBe('b.mp4')
     expect(useAnimateStore.getState().originalFrames.size).toBe(0)
-  })
-})
-
-describe('exports', () => {
-  it('forgets the export of both formats on request', () => {
-    useAnimateStore.setState({ exported: { mp4: 'a.mp4', gif: 'a.gif' } })
-    useAnimateStore.getState().forgetExports()
-    expect(useAnimateStore.getState().exported).toEqual({ mp4: null, gif: null })
   })
 })

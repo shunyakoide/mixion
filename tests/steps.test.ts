@@ -9,6 +9,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { Steps } from '../src/app/Steps'
 import { useAppStore } from '../src/app/store'
 import { useScanStore } from '../src/app/scanStore'
+import { useAnimateStore } from '../src/app/animateStore'
+import { createProjectSettings } from '../src/domain/settings'
+import { GRID_PRESETS } from '../src/domain/layout'
 import { useLocaleStore } from '../src/i18n'
 
 interface Node {
@@ -76,7 +79,8 @@ const given = <T extends object>(store: { getInitialState: () => T }, state: Par
 describe('header steps at the narrowest width', () => {
   beforeEach(() => {
     given(useLocaleStore, { locale: 'en' })
-    given(useScanStore, { outputFrames: new Map() })
+    given(useScanStore, { outputFrames: new Map(), settings: null })
+    given(useAnimateStore, { exported: { mp4: null, gif: null } })
     given(useAppStore, { step: 'print', status: 'idle' })
   })
 
@@ -102,5 +106,28 @@ describe('header steps at the narrowest width', () => {
     given(useLocaleStore, { locale: 'ja' })
     given(useAppStore, { step: 'scan', status: 'done' })
     expect(buttons()[0].name).toBe('Print (済み)')
+  })
+})
+
+describe('the Animate step is done', () => {
+  const settings = createProjectSettings({ projectId: 'test', fps: 8, grid: GRID_PRESETS['2x2'], dims: { width: 640, height: 360 }, duration: 1 })
+  const frame = (label: string) => ({ blob: new Blob([label]), source: 'scan' as const })
+  const cut = new Map([[1, frame('f1')], [2, frame('f2')]])
+  beforeEach(() => {
+    given(useLocaleStore, { locale: 'en' })
+    given(useAppStore, { step: 'animate', status: 'idle' })
+    given(useAnimateStore, { exported: { mp4: null, gif: { name: 'a.gif', from: cut, settings } } })
+  })
+  const animate = () => buttons()[2].name
+
+  it('while the cut frames are the ones exported', () => {
+    given(useScanStore, { settings, outputFrames: new Map(cut) })
+    expect(animate()).toBe('Animate (done)')
+  })
+  it('no longer once a page is removed or cut again', () => {
+    given(useScanStore, { settings, outputFrames: new Map([[1, cut.get(1)!]]) })
+    expect(animate()).toBe('03Animate')
+    given(useScanStore, { settings, outputFrames: new Map([[1, cut.get(1)!], [2, frame('f2 again')]]) })
+    expect(animate()).toBe('03Animate')
   })
 })

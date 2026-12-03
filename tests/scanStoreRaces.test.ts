@@ -31,6 +31,7 @@ vi.mock('../src/lib/files', async (importOriginal) => ({
   hashBlob: (blob: Blob) => Promise.resolve(`hash-${blob.size}`),
 }))
 
+import { exportIsCurrent, type ExportRecord } from '../src/app/animateStore'
 import { useScanStore, type ScanItem } from '../src/app/scanStore'
 import { GRID_PRESETS } from '../src/domain/layout'
 import type { QrRead } from '../src/domain/scan/qrRead'
@@ -175,6 +176,59 @@ describe('applyScan', () => {
     pending.warps.shift()!(blobs('new'))
     await done
     expect(await useScanStore.getState().outputFrames.get(1)!.blob.text()).toBe('new1')
+  })
+})
+
+describe('the exported mark', () => {
+  /** Cut page `page` of scan `id` from `tag`-labelled cells. */
+  async function cut(id: string, page: number, tag: string) {
+    const done = useScanStore.getState().applyScan(id)
+    await until('bitmaps')
+    pending.bitmaps.shift()!()
+    await until('warps')
+    pending.warps.shift()!([1, 2, 3, 4].map((f) => new Blob([`${tag}${page}-${f}`])))
+    await done
+  }
+  /** An export of what is cut right now, as the Animate store records it. */
+  const exportNow = (): ExportRecord => ({ name: 'x.gif', from: useScanStore.getState().outputFrames, settings: useScanStore.getState().settings! })
+  const current = (record: ExportRecord) => exportIsCurrent(record, useScanStore.getState().outputFrames, useScanStore.getState().settings)
+
+  async function twoPagesCut() {
+    useScanStore.setState({ settings, scans: [scan('a', { page: 1, corners, status: 'ready' }), scan('b', { page: 2, corners, status: 'ready' })] })
+    await cut('a', 1, 'a')
+    await cut('b', 2, 'b')
+    expect(useScanStore.getState().outputFrames.size).toBe(8)
+  }
+
+  it('goes when a page is removed', async () => {
+    await twoPagesCut()
+    const record = exportNow()
+    expect(current(record)).toBe(true)
+    useScanStore.getState().removeScan('b')
+    expect(current(record)).toBe(false)
+  })
+  it('goes when a page is cut again', async () => {
+    await twoPagesCut()
+    const record = exportNow()
+    await cut('a', 1, 'again')
+    expect(current(record)).toBe(false)
+  })
+  it('stays when a scan that gave no frames is removed', async () => {
+    await twoPagesCut()
+    useScanStore.setState((s) => ({ scans: [...s.scans, scan('c')] }))
+    const record = exportNow()
+    useScanStore.getState().removeScan('c')
+    expect(current(record)).toBe(true)
+  })
+  it('goes when the pages are cleared, or the settings change', async () => {
+    await twoPagesCut()
+    const record = exportNow()
+    useScanStore.getState().setManualSettings({ ...settings })
+    expect(current(record)).toBe(false)
+    useScanStore.getState().setManualSettings(record.settings)
+    expect(current(record)).toBe(true)
+    useScanStore.getState().clearScans()
+    expect(current(record)).toBe(false)
   })
 })
 
