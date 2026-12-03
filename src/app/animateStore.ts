@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { describeError } from '../i18n'
+import { describeAudioNote, describeError, t, type Dict } from '../i18n'
 import type { SizeChoice } from '../domain/exportOptions'
 import type { Dims } from '../domain/layout'
 import { fileBaseName, type ProjectSettings } from '../domain/settings'
@@ -258,3 +258,10 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
     set({ original: null, originalLoading: false, originalError: null, originalFrames: new Map(), filling: null, exported: { mp4: null, gif: null }, exporting: null, exportNote: null, exportError: null })
   },
 }))
+
+/** The sentence for a finished MP4 or GIF export. */
+export function describeExportNote(note: ExportNote, dict: Dict = t()): string {
+  const mb = (note.bytes / 1024 / 1024).toFixed(1)
+  if (note.kind === 'gif') return dict.animate.savedGif(mb)
+  return dict.animate.savedMp4(mb, note.audioCopied ? dict.common.withAudio : note.audioNote ? describeAudioNote(note.audioNote, dict) : null)
+}

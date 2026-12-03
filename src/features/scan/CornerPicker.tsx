@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { MarkerGlyph } from './MarkerGlyph'
 import { cornerFromPosition, cornerKey, cornersConsistent, expectedCorner } from '../../domain/scan/cornerGeometry'
 import { checkOrientation } from '../../domain/scan/orientation'
-import { useScanStore, type QrNote, type ScanItem } from '../../app/scanStore'
+import { describeQrNote, useScanStore, type ScanItem } from '../../app/scanStore'
 import { cuttable } from '../../app/mergePrepared'
 import { Check, RotateCw, X } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
@@ -10,21 +10,8 @@ import { pageToScanHomography, projectRect, type Homography } from '../../domain
 import { CORNERS, type Corner, type Layout, type Point } from '../../domain/layout'
 import { framesOnPage, framesPerPage } from '../../domain/frameMap'
 import type { ProjectSettings } from '../../domain/settings'
-import { useT, type Dict } from '../../i18n'
+import { useT } from '../../i18n'
 import { pageDuplicates } from '../../domain/scan/duplicates'
-
-function qrNoteText(note: QrNote, t: Dict): string {
-  switch (note.kind) {
-    case 'noQr':
-      return t.scan.errNoQr
-    case 'notMixion':
-      return t.scan.errNotMixionQr(note.detail)
-    case 'otherProject':
-      return t.scan.errOtherProject(note.projectId)
-    case 'otherPrint':
-      return t.scan.errOtherPrint
-  }
-}
 
 const HIT_RADIUS = { mouse: 14, touch: 28 }
 /** Corner handles and marker outlines: orange so they stand apart from the black-and-white markers and the green frame boxes. */
@@ -320,7 +307,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           {scan.pageSource === 'marker' && <span className="font-mono text-xs text-ink-3">{t.scan.markerSource}</span>}
           {scan.pageSource === 'order' && <span className="text-xs text-warn">{t.scan.orderSource}</span>}
         </label>
-        {scan.qrNote && <span className={['text-xs', scan.pageSource === 'marker' ? 'text-ink-3' : 'text-warn'].join(' ')}>{qrNoteText(scan.qrNote, t)}</span>}
+        {scan.qrNote && <span className={['text-xs', scan.pageSource === 'marker' ? 'text-ink-3' : 'text-warn'].join(' ')}>{describeQrNote(scan.qrNote, t)}</span>}
         {(scan.qrNote?.kind === 'otherProject' || scan.qrNote?.kind === 'otherPrint') && (
           <button
             type="button"

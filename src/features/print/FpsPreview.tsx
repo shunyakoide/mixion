@@ -44,7 +44,7 @@ export function FpsPreview({ settings }: { settings: ProjectSettings }) {
     <div className="rounded-3xl bg-surface p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="text-[13px] font-semibold tracking-[0.02em]">{t.print.motionPreview}</span>
-        <span className="font-mono text-xs text-ink-2" aria-live="polite">
+        <span className="font-mono text-xs text-ink-2">
           {loaded < frameCount ? t.print.motionLoading(loaded, frameCount) : t.print.motionMeta(frameCount, fps, (frameCount / fps).toFixed(1))}
         </span>
       </div>

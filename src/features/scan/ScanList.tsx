@@ -67,7 +67,7 @@ export function ScanList() {
       />
       {importError && <p className="text-sm text-danger">{importError}</p>}
       {skippedDuplicates.length > 0 && (
-        <div className="flex items-start gap-2 rounded-xl bg-warn/10 py-2 pl-3 pr-1 text-xs text-ink-2" role="status">
+        <div className="flex items-start gap-2 rounded-xl bg-warn/10 py-2 pl-3 pr-1 text-xs text-ink-2">
           <span className="min-w-0 flex-1">
             <span className="block font-medium text-ink">{t.scan.duplicateSkipped(skippedDuplicates.length)}</span>
             {skippedDuplicates.map((d, i) => (
