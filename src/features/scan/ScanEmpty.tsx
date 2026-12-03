@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useId, useRef, useState, type DragEvent } from 'react'
 import { runScanWithoutPaper, useDemoStore } from '../../app/demo'
 import { describeDemoStep, describeProblem } from '../../app/describe'
 import { useScanStore } from '../../app/scanStore'
@@ -18,6 +18,8 @@ export function ScanEmpty() {
   const [over, setOver] = useState(false)
   const [showNotes, setShowNotes] = useState(false)
   const [manual, setManual] = useState(false)
+  const notesId = useId()
+  const manualId = useId()
   const link = 'py-1 text-[13px] text-ink-2 underline underline-offset-2 hover:text-ink'
 
   const onDrop = (e: DragEvent) => {
@@ -61,10 +63,10 @@ export function ScanEmpty() {
       </ol>
 
       <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-        <button type="button" className={link} onClick={() => setShowNotes((v) => !v)}>
+        <button type="button" className={link} aria-expanded={showNotes} aria-controls={notesId} onClick={() => setShowNotes((v) => !v)}>
           {showNotes ? t.scan.hideNotes : t.scan.showNotes}
         </button>
-        <button type="button" className={link} onClick={() => setManual((v) => !v)}>
+        <button type="button" className={link} aria-expanded={manual} aria-controls={manualId} onClick={() => setManual((v) => !v)}>
           {manual ? t.common.close : t.scan.manualOpen}
         </button>
         {hasVideo && (
@@ -81,7 +83,7 @@ export function ScanEmpty() {
       </div>
       {demo.error && <p className="mt-2 text-sm text-danger">{describeProblem(demo.error, t)}</p>}
       {showNotes && (
-        <ul className="mt-3 space-y-1.5 text-sm leading-[22px] text-ink-2">
+        <ul id={notesId} className="mt-3 space-y-1.5 text-sm leading-[22px] text-ink-2">
           {t.print.drawNotes.map((note) => (
             <li key={note} className="flex gap-2">
               <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-ink-3" aria-hidden />
@@ -91,7 +93,7 @@ export function ScanEmpty() {
         </ul>
       )}
       {manual && (
-        <div className="mt-3">
+        <div id={manualId} className="mt-3">
           <SettingsBar />
         </div>
       )}
