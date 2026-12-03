@@ -4,6 +4,7 @@ import { useAnimateStore, videoFileName, type ExportKind, type ResolvedFrames } 
 import { useExportStore } from '../../app/exportStore'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { Switch } from '../../components/ui/Switch'
 import { gifWidthOptions, MP4_QUALITIES, mp4Bitrate, outputDims, resolveGifWidth, resolveSize, sizeOptionsFor } from '../../domain/exportOptions'
 import type { ProjectSettings } from '../../domain/settings'
 import { useT } from '../../i18n'
@@ -87,18 +88,13 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
         </span>
         <span className="flex items-center gap-2 text-xs text-ink-3">
           {!audioAvailable && <span id="audio-needs-original">{t.animate.needsOriginal}</span>}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={audioOn}
+          <Switch
+            checked={audioOn}
+            onCheckedChange={setWithAudio}
             aria-labelledby="audio-label"
             aria-describedby={audioAvailable ? undefined : 'audio-needs-original'}
             disabled={!audioAvailable}
-            onClick={() => setWithAudio((v) => !v)}
-            className={['relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 disabled:cursor-not-allowed', audioOn ? 'bg-ink' : 'bg-rule-3'].join(' ')}
-          >
-            <span className={['absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-[left] duration-150', audioOn ? 'left-[19px]' : 'left-[3px]'].join(' ')} />
-          </button>
+          />
         </span>
       </div>
       <Button id="export-mp4" size="lg" onClick={() => run('mp4')} disabled={!resolved} aria-disabled={locked}>
