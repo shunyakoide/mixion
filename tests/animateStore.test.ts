@@ -39,7 +39,7 @@ vi.mock('../src/lib/video/decode', () => {
   }
 })
 
-import { useAnimateStore } from '../src/app/animateStore'
+import { pickSources, useAnimateStore } from '../src/app/animateStore'
 import { GRID_PRESETS } from '../src/domain/layout'
 import { createProjectSettings } from '../src/domain/settings'
 
@@ -68,6 +68,34 @@ beforeEach(() => {
   pending.extracts = []
   useAnimateStore.getState().reset()
   disposed.length = 0
+})
+
+describe('pickSources', () => {
+  const orig = (...numbers: number[]) => new Map(numbers.map((f) => [f, blob(`o${f}`)]))
+
+  it('uses every scan when nothing is missing', () => {
+    expect(pickSources(4, cut(1, 2, 3, 4), orig(1, 2, 3, 4))).toEqual(['scan', 'scan', 'scan', 'scan'])
+  })
+
+  it('holds the frame before a gap when there is no original', () => {
+    expect(pickSources(5, cut(1, 3), new Map())).toEqual(['scan', 'hold', 'scan', 'hold', 'hold'])
+  })
+
+  it('fills gaps from the original, holding only where the original has no frame either', () => {
+    expect(pickSources(5, cut(1, 3), orig(2, 5))).toEqual(['scan', 'original', 'scan', 'hold', 'original'])
+  })
+
+  it('blanks a missing first frame without an original, then holds that blank', () => {
+    expect(pickSources(3, cut(3), new Map())).toEqual(['blank', 'hold', 'scan'])
+  })
+
+  it('takes a missing first frame from the original when it has one', () => {
+    expect(pickSources(3, cut(3), orig(1))).toEqual(['original', 'hold', 'scan'])
+  })
+
+  it('returns nothing for a project without frames', () => {
+    expect(pickSources(0, cut(), new Map())).toEqual([])
+  })
 })
 
 describe('resolveFrames', () => {
