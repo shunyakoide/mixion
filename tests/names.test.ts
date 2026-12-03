@@ -82,4 +82,19 @@ describe('header and page title', () => {
     act(() => useAppStore.getState().setStep('print'))
     expect(document.title).toBe('Home title')
   })
+
+  it('shows the logo hint on keyboard focus, as a description that leaves the name alone', () => {
+    render(createElement(App))
+    const logo = screen.getByRole('button', { name: 'mixion, Back to the start' })
+    expect(logo.getAttribute('aria-describedby')).toBeNull()
+    act(() => logo.focus())
+    expect(screen.getByRole('button', { name: 'mixion, Back to the start', description: 'Back to the start' })).toBe(logo)
+    expect(screen.getByRole('tooltip').textContent).toBe('Back to the start')
+    // Tab scrolls the page to a button below the fold; the hint stays until Esc.
+    act(() => { document.dispatchEvent(new Event('scroll')) })
+    expect(screen.getByRole('tooltip').textContent).toBe('Back to the start')
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(document.activeElement).toBe(logo)
+  })
 })
