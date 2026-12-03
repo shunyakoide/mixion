@@ -377,6 +377,17 @@ describe('a painted page, scanned and read back', () => {
     expect(read.detected).not.toBeNull()
   })
 
+  it('without settings, a QR the quick passes miss is read by the thorough passes before anything else', async () => {
+    const scan = scanPage(painted, PAINT_PX_PER_MM, layout, { dpi: 200, rotateDeg: 90 })
+    const scanned = rgbaPage(scan.image, { failQuick: true })
+    const { qr, rotation, cells } = await cutPage(scanned)
+    // The QR is the only way to learn the layout, so the thorough read comes before turning and markers.
+    expect(scanned.calls).toEqual([QR_QUICK_PASSES, QR_THOROUGH_PASSES, 3])
+    expect(qr.ok && qr.payload.pg).toBe(page)
+    expect(rotation).toBe(270)
+    cells.forEach((cut, i) => expectColor(meanInner(cut), frameColor(frames[i])))
+  })
+
   it('a turn by hand is taken as given, even when the markers would turn the page back', async () => {
     const hidden = paintPrintedPage(settings, layout, page, PAINT_PX_PER_MM, { hideQr: true })
     const scan = scanPage(hidden, PAINT_PX_PER_MM, layout, { dpi: 200 })
