@@ -35,7 +35,7 @@ export function PrintStep() {
     return (
       <div className="mx-auto max-w-2xl pt-4 sm:pt-8">
         {/* auto-phrase keeps Japanese words such as ミックスドメディア whole when the heading wraps; balance avoids a short last line. */}
-        <h1 className="text-[32px] font-semibold leading-9 tracking-[-0.03em] [word-break:auto-phrase] [text-wrap:balance]">{t.print.title}</h1>
+        <h1 className="text-[32px] font-semibold leading-9 tracking-[-0.03em] [word-break:auto-phrase] text-balance">{t.print.title}</h1>
         <FlowSteps steps={t.print.flow} label={t.print.flowLabel} />
         <div className="mt-10">
           <h2 className="mb-3 text-[15px] font-semibold">{t.print.startLabel}</h2>
@@ -151,8 +151,9 @@ export function PrintStep() {
 const FLOW_ICONS = [Printer, Pencil, Scan, Download]
 
 function FlowSteps({ steps, label }: { steps: string[]; label: string }) {
+  // role="list": Safari drops list semantics from an <ol> with list-style: none.
   return (
-    <ol aria-label={label} className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+    <ol role="list" aria-label={label} className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
       {steps.map((step, i) => {
         const Icon = FLOW_ICONS[i]
         return (
