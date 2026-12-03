@@ -6,7 +6,7 @@ Thanks for your interest in Mixion. Issues and pull requests are welcome, in Eng
 
 Scans are where most things go wrong. When a page does not import cleanly, please include:
 
-- the browser and its version (Chrome and Edge 94+, Safari 16.4+ and Firefox 130+ are supported)
+- the browser and its version (Chrome or Edge 94+, Safari 16.4+ and Firefox 130+ are supported)
 - the scanner or phone used, the scan resolution, and whether the page was fed portrait or landscape
 - the scanned image itself if you can share it, or a note on which corners were not found
 - what the app said (the status under the page thumbnail, and any message in the corner picker)
@@ -47,7 +47,7 @@ src/
   workers/     the warp Web Worker and its pool
   app/         zustand stores (store = Print, scanStore = Scan, animateStore = Animate, exportStore = export options), the page-placement rules (mergePrepared), header stepper, hooks, the sample run and dev helpers
   features/    the print / scan / animate screens: React components and their hooks only; shared/ holds the frame Player used by Print and Animate
-  components/  ui/: Button, and the chip group, Switch, AlertDialog, Tooltip and ProgressBar built on Radix Primitives; icons, the logo and the screen-reader announcer
+  components/  ui/: Button, icons, the logo, the screen-reader announcer, and the chip group, Switch, AlertDialog, Tooltip and ProgressBar built on Radix Primitives
   i18n/        en (source) and ja dictionaries, locale switch
 tests/         vitest, flat, one file per source module or scenario; fixtures/ holds a real inkjet scan
 ```

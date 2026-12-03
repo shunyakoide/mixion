@@ -36,7 +36,7 @@ It runs entirely in your browser. There is no server, no account and nothing to 
 
 **2. Draw.** Print on A4 and draw, paint or paste on the frames. Keep the four corner markers and the QR code clean, and do not cut the pages apart.
 
-**3. Scan.** Scan each page (300 dpi is plenty) and import the files. Mixion reads the page number and settings from the QR code, finds the corner markers, straightens the page and cuts out every frame. Crooked or sideways scans are fine, and so is a phone photo. If a corner was not found, click it, or press Enter on it and move it with the arrow keys. If the QR code cannot be read, *QR unreadable? Enter the settings by hand* takes them from you instead.
+**3. Scan.** Scan each page (300 dpi is plenty) and import the files. Mixion reads the page number and settings from the QR code, finds the corner markers, straightens the page and cuts out every frame. Crooked or sideways scans are fine, and so is a phone photo. If a corner was not found, click it, or press Enter on it and move it with the arrow keys. If no QR code can be read, Mixion asks for the settings instead (before importing, open *QR unreadable? Enter the settings by hand*).
 
 <img src="docs/images/scan.webp" width="800" alt="The Scan step: two imported pages, all 24 frames cut, with the detected corners and the frame boxes drawn over the scan">
 
@@ -46,7 +46,7 @@ It runs entirely in your browser. There is no server, no account and nothing to 
 
 ## Try it without a printer
 
-- **Draw digitally.** On the Print step, *Save the pages as PNG* downloads a zip with one 300 dpi image per page instead of the PDF. Open them in Procreate, Clip Studio or Photoshop, draw on a layer above, export each page as a flattened PNG or JPEG at the same size, and import those in Scan. The markers and the QR code are read from the image just as from a scan.
+- **Draw digitally.** On the Print step, *Drawing digitally? Save the pages as PNG instead* downloads a zip with one 300 dpi image per page instead of the PDF. Open them in Procreate, Clip Studio or Photoshop, draw on a layer above, export each page as a flattened PNG or JPEG at the same size, and import those in Scan. The markers and the QR code are read from the image just as from a scan.
 - **Try the sample** on the first screen loads a bundled 5-second clip, renders its print pages, imports them as if they were scans, and stops at Scan so you can look at the pages before going on to Animate.
 - **Check the flow before printing: import the printed pages as they are**, a small link on the Scan step, does the same with your own video. Use it to settle on the frame rate and grid before printing.
 - Open the app with `?sample` to start with the sample clip loaded.
