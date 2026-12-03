@@ -36,9 +36,13 @@ vi.mock('../src/lib/video/decode', () => {
   return { FrameExtractor, probeVideo: () => Promise.resolve(info) }
 })
 vi.mock('../src/lib/print/buildPdf', () => ({ buildPrintPdf: () => Promise.resolve(new Uint8Array([1, 2, 3])) }))
+vi.mock('../src/lib/print/renderPage', () => ({ renderPageToBlob: () => Promise.resolve({ blob: new Blob(['png']) }) }))
+/** What the save dialog answers. */
+const save: { result: 'saved' | 'cancelled' } = { result: 'cancelled' }
 vi.mock('../src/lib/files', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/lib/files')>()),
-  saveBlob: () => Promise.resolve('cancelled' as const),
+  saveBlob: () => Promise.resolve(save.result),
+  saveAsZip: () => Promise.resolve(save.result),
 }))
 
 import { watchAnnouncements } from '../src/app/announcements'
@@ -56,6 +60,7 @@ const clip = () => new File(['x'], 'clip.mp4', { type: 'video/mp4' })
 
 beforeEach(async () => {
   pending.extracts = []
+  save.result = 'cancelled'
   useAppStore.getState().clearVideo()
   useAppStore.setState({ fps: 8, gridKey: '2x2' })
   await useAppStore.getState().loadVideo(clip())
@@ -154,5 +159,45 @@ describe('ensureFrames', () => {
     await next
     expect(useAppStore.getState().frameError).toBeNull()
     expect(useAppStore.getState().file?.name).toBe('other.mp4')
+  })
+})
+
+describe('the saved record', () => {
+  async function saved(kind: 'pdf' | 'png') {
+    save.result = 'saved'
+    const done = kind === 'pdf' ? useAppStore.getState().createPdf() : useAppStore.getState().createPngPages()
+    await untilExtract()
+    const job = pending.extracts.shift()!
+    job.resolve(framesFor(job.timestamps))
+    await done
+  }
+  const unsaved = { status: 'idle', pdfError: null, lastSaved: null, savedKind: null }
+
+  it('names the PDF that was saved', async () => {
+    await saved('pdf')
+    expect(useAppStore.getState()).toMatchObject({ status: 'done', savedKind: 'pdf' })
+    expect(useAppStore.getState().lastSaved).toMatch(/\.pdf$/)
+  })
+  it('names the PNG zip that was saved', async () => {
+    await saved('png')
+    expect(useAppStore.getState()).toMatchObject({ status: 'done', savedKind: 'png' })
+    expect(useAppStore.getState().lastSaved).toMatch(/-png\.zip$/)
+  })
+  it.each(['pdf', 'png'] as const)('keeps no record of a %s save cancelled in the dialog', async (kind) => {
+    await saved(kind)
+    save.result = 'cancelled'
+    const done = kind === 'pdf' ? useAppStore.getState().createPdf() : useAppStore.getState().createPngPages()
+    await done
+    expect(useAppStore.getState()).toMatchObject({ ...unsaved, progress: null })
+  })
+  it.each([
+    ['loading another video', () => useAppStore.getState().loadVideo(new File(['y'], 'other.mp4', { type: 'video/mp4' }))],
+    ['clearing the video', () => useAppStore.getState().clearVideo()],
+    ['changing the fps', () => useAppStore.getState().setFps(12)],
+    ['changing the grid', () => useAppStore.getState().setGrid('4x3')],
+  ])('is forgotten after %s', async (_, act) => {
+    await saved('pdf')
+    await act()
+    expect(useAppStore.getState()).toMatchObject(unsaved)
   })
 })
