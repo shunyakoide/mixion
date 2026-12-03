@@ -376,9 +376,10 @@ async function importBatch(files: File[], gen: number): Promise<void> {
   }
   if (generation !== gen) return
   // Pages read before any QR fixed the settings had no layout to work with; give them one now.
+  // `x` is from before the loop; `reanalyze` checks whether the page is busy as it is now.
   if (get().settings) {
     for (const x of get().scans) {
-      if (x.page === null && !isBusy(x.status) && x.status !== 'applied' && x.status !== 'error') await reanalyze(x.id, { autoRotate: true })
+      if (x.page === null && x.status !== 'applied' && x.status !== 'applying' && x.status !== 'error') await reanalyze(x.id, { autoRotate: true })
     }
   }
   set({ importing: false })
