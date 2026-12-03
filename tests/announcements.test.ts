@@ -108,6 +108,10 @@ describe('Scan import', () => {
     useScanStore.setState({ importing: true, settings, scans: [scan('a'), scan('b', { status: 'error' }), scan('c', { status: 'applied' })] })
     expect(region('status')).toBe(en.scan.importStarted)
     const n = useAnnouncer.getState().status.n
+    const alerts = useAnnouncer.getState().alert.n
+    // A page that is not open fails: the summary counts it, no alert per page.
+    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, error: 'cannot read b.jpg' } : x)) }))
+    expect(useAnnouncer.getState().alert.n).toBe(alerts)
     useScanStore.setState({ outputFrames: frames(2) })
     useScanStore.setState({ outputFrames: frames(4) })
     expect(useAnnouncer.getState().status.n).toBe(n)
@@ -148,6 +152,9 @@ describe('Scan import', () => {
   it('reads a wrong file type as an alert, from the real import', async () => {
     await useScanStore.getState().importScans([new File(['x'], 'notes.txt', { type: 'text/plain' })])
     expect(region('alert')).toBe(en.scan.errChooseImages)
+    const n = useAnnouncer.getState().alert.n
+    await useScanStore.getState().importScans([new File(['x'], 'notes.txt', { type: 'text/plain' })])
+    expect(useAnnouncer.getState().alert.n).toBe(n + 1)
   })
 })
 

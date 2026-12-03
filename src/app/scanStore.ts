@@ -400,6 +400,8 @@ async function importBatch(files: File[]): Promise<void> {
   const { set, get } = { set: useScanStore.setState, get: useScanStore.getState }
   const images = files.filter(isImageFile).sort((a, b) => compareNames(a.name, b.name))
   if (images.length === 0) {
+    // Cleared first, so the same message a second time is still a new error that is read out.
+    set({ importError: null })
     set({ importError: t().scan.errChooseImages })
     return
   }
