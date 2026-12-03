@@ -146,6 +146,7 @@ export const ja: Dict = {
     removeFile: (name) => `${name} を削除`,
     confirmRestart: '取り込んだページと切り出したコマをすべて消して、やり直しますか？',
     restart: '取り込みをやり直す',
+    restartAction: 'やり直す',
     allDone: (n) => `${n} / ${n} コマが揃いました`,
     partialDone: (applied, total) => `${applied} / ${total} コマを切り出しました。足りない分は Animate で元動画から補えます。`,
     goAnimate: 'Animate で再生・書き出し',

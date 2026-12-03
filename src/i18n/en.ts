@@ -148,6 +148,7 @@ export const en = {
     removeFile: (name: string) => `Remove ${name}`,
     confirmRestart: 'Remove every imported page and cut frame and start over?',
     restart: 'Start the import over',
+    restartAction: 'Start over',
     allDone: (n: number) => `${n} / ${n} frames ready`,
     partialDone: (applied: number, total: number) => `${applied} / ${total} frames cut. Missing frames can be filled from the original video in Animate.`,
     goAnimate: 'Play and export in Animate',
