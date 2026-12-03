@@ -134,7 +134,7 @@ describe('pointer', () => {
     fireEvent.pointerMove(canvas, { buttons: 1, clientX: 290, clientY: 210, pointerType: 'mouse' })
     expect(corner(2)).toEqual({ x: 2900, y: 2100 })
     fireEvent.pointerUp(canvas, { pointerType: 'mouse' })
-    fireEvent.pointerMove(canvas, { buttons: 0, clientX: 100, clientY: 100, pointerType: 'mouse' })
+    fireEvent.pointerMove(canvas, { buttons: 1, clientX: 100, clientY: 100, pointerType: 'mouse' })
     expect(corner(2)).toEqual({ x: 2900, y: 2100 })
     // Placing a corner is not a move: nothing to undo yet.
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
