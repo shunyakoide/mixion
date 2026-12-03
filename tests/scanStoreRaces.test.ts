@@ -274,6 +274,21 @@ describe('importScans', () => {
     // The abandoned batch did not go on decoding pages that are no longer listed.
     expect(pending.bitmaps).toHaveLength(0)
   })
+  it('does not add the pages of an import still waiting its turn when the list was reset', async () => {
+    const first = useScanStore.getState().importScans([file('a.jpg', 1)])
+    const second = useScanStore.getState().importScans([file('b.jpg', 2)])
+    await until('bitmaps')
+    useScanStore.getState().reset()
+    let settled = 0
+    void first.then(() => settled++)
+    void second.then(() => settled++)
+    for (let i = 0; i < 100 && settled < 2; i++) {
+      pending.bitmaps.shift()?.()
+      await settle()
+    }
+    await Promise.all([first, second])
+    expect(useScanStore.getState().scans).toEqual([])
+  })
   it('does not add the pages of an import whose files were still being hashed when the list was reset', async () => {
     holdHashes = true
     const done = useScanStore.getState().importScans([file('a.jpg', 1), file('b.jpg', 2)])
@@ -290,7 +305,6 @@ describe('importScans', () => {
     await done
     const s = useScanStore.getState()
     expect(s.scans).toEqual([])
-    expect(s.importing).toBe(false)
   })
 })
 

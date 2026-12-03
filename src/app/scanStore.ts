@@ -193,7 +193,9 @@ export const useScanStore = create<ScanState>((set, get) => ({
   dismissSkipped: () => set({ skippedDuplicates: [] }),
 
   importScans: (files) => {
-    const turn = importQueue.then(() => importBatch(files))
+    // Taken now, not when its turn comes: a reset while it waits drops it too.
+    const gen = generation
+    const turn = importQueue.then(() => importBatch(files, gen))
     importQueue = turn.catch(() => undefined)
     return turn
   },
@@ -391,8 +393,9 @@ async function readScan(id: string, options: { forceTurns?: number; autoRotate: 
 }
 
 /** One import: hash, read the QR, find the markers and cut every page that comes out complete. */
-async function importBatch(files: File[]): Promise<void> {
+async function importBatch(files: File[], gen: number): Promise<void> {
   const { set, get } = { set: useScanStore.setState, get: useScanStore.getState }
+  if (generation !== gen) return
   const images = files.filter(isImageFile).sort((a, b) => compareNames(a.name, b.name))
   if (images.length === 0) {
     // A new object each time, so the same error a second time is still read out.
@@ -400,7 +403,6 @@ async function importBatch(files: File[]): Promise<void> {
     return
   }
   set({ importing: true, importError: null, skippedDuplicates: [] })
-  const gen = generation
   /** Whether the page is still in the list; `reset`, `clearScans` and `removeScan` can take it out while it is being read. */
   const listed = (id: string) => generation === gen && get().scans.some((x) => x.id === id)
   // The same file added twice brings nothing; drop it and say so. Hashing is quick next to decoding.

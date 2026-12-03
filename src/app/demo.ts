@@ -38,9 +38,12 @@ export async function loadSampleVideo(signal?: AbortSignal): Promise<void> {
   if (loadError) throw new ProblemError(loadError)
 }
 
-/** `?sample`: load the clip on opening, and stop it like a demo run when Start over is pressed meanwhile. */
+/** The `?sample` load's own stop switch, so a demo started meanwhile cannot replace it; `stopDemo` pulls both. */
+let opening = new AbortController()
+
+/** `?sample`: load the clip on opening; Start over stops it like a demo run. */
 export function loadSampleOnOpen(): Promise<void> {
-  const { signal } = (run = new AbortController())
+  const { signal } = (opening = new AbortController())
   return loadSampleVideo(signal)
 }
 
@@ -106,4 +109,5 @@ export async function runScanWithoutPaper(): Promise<void> {
 /** Stop the running demo where it is; `startOver` calls it before emptying the stores. */
 export function stopDemo(): void {
   run.abort()
+  opening.abort()
 }
