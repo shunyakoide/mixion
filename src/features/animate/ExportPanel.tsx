@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { describeExportNote, useAnimateStore, videoFileName, type ExportKind, type ResolvedFrames } from '../../app/animateStore'
 import { useExportStore } from '../../app/exportStore'
 import { Button } from '../../components/ui/Button'
@@ -8,13 +8,18 @@ import type { ProjectSettings } from '../../domain/settings'
 import { useT } from '../../i18n'
 
 function OptionRow({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+  const id = useId()
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13px] font-semibold tracking-[0.02em]">{label}</span>
+        <h2 id={id} className="text-[13px] font-semibold tracking-[0.02em]">
+          {label}
+        </h2>
         {note && <span className="font-mono text-xs text-ink-3">{note}</span>}
       </div>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
+      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1.5">
+        {children}
+      </div>
     </div>
   )
 }
@@ -80,12 +85,13 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
           {t.animate.includeAudio}
         </span>
         <span className="flex items-center gap-2 text-xs text-ink-3">
-          {!audioAvailable && <span>{t.animate.needsOriginal}</span>}
+          {!audioAvailable && <span id="audio-needs-original">{t.animate.needsOriginal}</span>}
           <button
             type="button"
             role="switch"
             aria-checked={audioOn}
             aria-labelledby="audio-label"
+            aria-describedby={audioAvailable ? undefined : 'audio-needs-original'}
             disabled={!audioAvailable}
             onClick={() => setWithAudio((v) => !v)}
             className={['relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 disabled:cursor-not-allowed', audioOn ? 'bg-ink' : 'bg-rule-3'].join(' ')}

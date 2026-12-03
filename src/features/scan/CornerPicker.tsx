@@ -305,9 +305,9 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           </select>
           {scan.pageSource === 'qr' && <span className="font-mono text-xs text-ink-3">QR</span>}
           {scan.pageSource === 'marker' && <span className="font-mono text-xs text-ink-3">{t.scan.markerSource}</span>}
-          {scan.pageSource === 'order' && <span className="text-xs text-warn">{t.scan.orderSource}</span>}
+          {scan.pageSource === 'order' && <span className="text-xs text-warn-ink">{t.scan.orderSource}</span>}
         </label>
-        {scan.qrNote && <span className={['text-xs', scan.pageSource === 'marker' ? 'text-ink-3' : 'text-warn'].join(' ')}>{describeQrNote(scan.qrNote, t)}</span>}
+        {scan.qrNote && <span className={['text-xs', scan.pageSource === 'marker' ? 'text-ink-3' : 'text-warn-ink'].join(' ')}>{describeQrNote(scan.qrNote, t)}</span>}
         {(scan.qrNote?.kind === 'otherProject' || scan.qrNote?.kind === 'otherPrint') && (
           <button
             type="button"
@@ -336,7 +336,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
 
       {duplicate && (
         <div className="flex items-center gap-3 rounded-[14px] bg-warn/10 px-3.5 py-2.5 text-[13px] text-ink" role="status">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn font-mono text-xs font-semibold text-white">!</span>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn-ink font-mono text-xs font-semibold text-white">!</span>
           <span className="min-w-0 flex-1">{t.scan.duplicatePageNote(duplicate.page, duplicate.others.join(', '))}</span>
           <span className={['shrink-0 rounded-full px-2.5 py-1 text-xs font-medium', duplicate.inUse ? 'bg-ink text-white' : 'bg-white text-ink-2'].join(' ')}>
             {duplicate.inUse ? t.scan.duplicateInUse : t.scan.duplicateUnused}
@@ -347,7 +347,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
       <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-ink px-3.5 py-3 text-sm text-white" aria-live="polite">
         {orientation.kind !== 'ok' ? (
           <>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn font-mono text-xs font-semibold">!</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn-ink font-mono text-xs font-semibold">!</span>
             <span className="min-w-0 flex-1">
               {orientation.kind === 'qr_misplaced' ? t.scan.qrMisplaced(t.scan.corners[orientation.expected]) : t.scan.aspectMismatch}
             </span>
@@ -368,7 +368,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           </>
         ) : complete && scan.page === null ? (
           <>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn font-mono text-xs font-semibold">!</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn-ink font-mono text-xs font-semibold">!</span>
             <span className="min-w-0 flex-1">{t.scan.choosePage}</span>
           </>
         ) : complete && scan.status === 'applied' ? (

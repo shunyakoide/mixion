@@ -15,6 +15,8 @@ const RING: Record<Source, string> = {
   blank: 'shadow-[inset_0_0_0_2px_#dcdcd8]',
 }
 const CURRENT = 'shadow-[0_0_0_2px_#fff,0_0_0_4px_#0e0e0e]'
+/** A shape per source besides the ring colour, for people who cannot tell the colours apart; the legend repeats it. */
+const MARK: Record<Source, string> = { scan: '', original: '●', hold: '○', blank: '○' }
 
 interface Props {
   settings: ProjectSettings
@@ -23,10 +25,11 @@ interface Props {
   onSelect: (index: number) => void
 }
 
-function Legend({ swatch, children }: { swatch: string; children: string }) {
+function Legend({ swatch, mark, children }: { swatch: string; mark?: string; children: string }) {
   return (
     <span className="flex items-center gap-1.5 whitespace-nowrap text-ink-2">
       <span className={`h-2.5 w-2.5 rounded-[2px] ${swatch}`} aria-hidden />
+      {mark && <span className="-ml-0.5 text-[10px] leading-none" aria-hidden>{mark}</span>}
       {children}
     </span>
   )
@@ -58,6 +61,11 @@ const Thumb = memo(function Thumb({ index, url, label, source, sourceName, curre
       >
         {url ? <img src={url} alt="" className="aspect-video w-full object-cover" /> : <div className="aspect-video w-full" />}
         <span className="absolute left-1.5 top-1 font-mono text-[10px] leading-[14px] text-white [text-shadow:0_0_3px_rgba(0,0,0,.8)]">{label}</span>
+        {MARK[source] && (
+          <span className="absolute bottom-1 right-1 rounded-full bg-ink/80 px-1 text-[10px] leading-[14px] text-white" aria-hidden>
+            {MARK[source]}
+          </span>
+        )}
       </button>
     </li>
   )
@@ -102,10 +110,10 @@ export function FrameStrip({ settings, resolved, current, onSelect }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2 text-[13px]">
-        <span className="font-semibold">{t.animate.framesTitle}</span>
+        <h2 className="font-semibold">{t.animate.framesTitle}</h2>
         <Legend swatch="bg-ink">{t.animate.fromScan(counts.scan ?? 0)}</Legend>
-        {counts.original ? <Legend swatch="bg-white shadow-[inset_0_0_0_2px_#c98a2b]">{t.animate.fromOriginal(counts.original)}</Legend> : null}
-        {(counts.hold ?? 0) + (counts.blank ?? 0) > 0 ? <Legend swatch="bg-white shadow-[inset_0_0_0_2px_#dcdcd8]">{t.animate.held((counts.hold ?? 0) + (counts.blank ?? 0))}</Legend> : null}
+        {counts.original ? <Legend swatch="bg-white shadow-[inset_0_0_0_2px_#c98a2b]" mark={MARK.original}>{t.animate.fromOriginal(counts.original)}</Legend> : null}
+        {(counts.hold ?? 0) + (counts.blank ?? 0) > 0 ? <Legend swatch="bg-white shadow-[inset_0_0_0_2px_#dcdcd8]" mark={MARK.hold}>{t.animate.held((counts.hold ?? 0) + (counts.blank ?? 0))}</Legend> : null}
       </div>
       <ol onFocus={onFocus} onBlur={onBlur} onKeyDown={onKeyDown} className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2">
         {resolved.frames.map((_, i) => (
