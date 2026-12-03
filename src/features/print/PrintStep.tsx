@@ -33,8 +33,17 @@ export function PrintStep() {
   if (!file || demoStarted) {
     return (
       <div className="mx-auto max-w-2xl pt-4 sm:pt-8">
-        <h1 className="text-[32px] font-semibold leading-9 tracking-[-0.03em]">{t.print.title}</h1>
+        {/* auto-phrase keeps Japanese words such as ミックスドメディア whole when the heading wraps. */}
+        <h1 className="text-[32px] font-semibold leading-9 tracking-[-0.03em] [word-break:auto-phrase]">{t.print.title}</h1>
         <p className="mt-3 max-w-[60ch] text-sm leading-[22px] text-ink-2">{t.print.intro}</p>
+        <ol aria-label={t.print.flowLabel} className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
+          {t.print.flow.map((step, i) => (
+            <li key={step} className="flex gap-2 text-[13px] leading-[18px] text-ink-2">
+              <span className="font-mono font-medium text-ink" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
         <div className="mt-8">
           <VideoDrop />
         </div>

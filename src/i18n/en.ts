@@ -27,8 +27,10 @@ export const en = {
     animateLocked: 'Opens once at least one frame has been cut in Scan',
   },
   print: {
-    title: 'Print a video on paper, draw on it, turn it back into video',
-    intro: 'Mixion splits a video into frames and lays them out on A4 pages as a PDF. Print it, draw or collage on it, scan the pages, and get the video back in the original order.',
+    title: 'Make mixed media animation from a video',
+    intro: 'Draw, paint or collage over the frames of a real video, on paper. Mixion lays the frames out for printing and turns your scanned pages back into an animation, all in this browser.',
+    flowLabel: 'How it works',
+    flow: ['Print the frames of a video on A4', 'Draw, paint or collage on the paper', 'Scan the pages', 'Export the animation as MP4 or GIF'],
     haveDrawnTitle: 'Already have drawn pages?',
     haveDrawnBody: 'The settings are in the QR code on every page, so you can start from Scan without loading the video.',
     importScans: 'Import scanned pages',
