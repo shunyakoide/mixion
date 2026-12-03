@@ -1,4 +1,6 @@
+import { MAX_PAGES, type SettingsProblem } from '../domain/settings'
 import { describeAudioNote, describeMediaError, t, type Dict } from '../i18n'
+import type { VideoInfo } from '../lib/video/decode'
 import type { ExportNote } from './animateStore'
 import type { DemoStep } from './demo'
 import type { Problem } from './problem'
@@ -54,4 +56,23 @@ export function describeExportNote(note: ExportNote, dict: Dict = t()): string {
   const mb = (note.bytes / 1024 / 1024).toFixed(1)
   if (note.kind === 'gif') return dict.animate.savedGif(mb)
   return dict.animate.savedMp4(mb, note.audioCopied ? dict.common.withAudio : note.audioNote ? describeAudioNote(note.audioNote, dict) : null)
+}
+
+/** Why Print shows no frame and page count: the settings' problem, or no video yet when there is none. */
+export function describeSettingsProblem(problem: SettingsProblem | null, dict: Dict = t()): string {
+  switch (problem) {
+    case 'tooManyPages':
+      return dict.settings.tooManyPages(MAX_PAGES)
+    case 'tooShort':
+      return dict.settings.tooShort
+    case null:
+      return dict.settings.loadVideoFirst
+  }
+}
+
+/** The line under the source video's name on Animate: the frames being filled in, or what the video holds. */
+export function describeOriginal(info: Pick<VideoInfo, 'canDecodeVideo' | 'hasAudio'>, filling: { done: number; total: number } | null, dict: Dict = t()): string {
+  if (filling) return dict.animate.filling(filling.done, filling.total)
+  if (!info.canDecodeVideo) return dict.animate.audioOnly
+  return info.hasAudio ? dict.common.withAudio : dict.common.noAudio
 }

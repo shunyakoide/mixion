@@ -1,9 +1,18 @@
 import { useAnimateStore } from '../../app/animateStore'
-import { describeProblem } from '../../app/describe'
+import type { ReactNode } from 'react'
+import { describeOriginal, describeProblem } from '../../app/describe'
+import type { Problem } from '../../app/problem'
 import { Film, Spinner, X } from '../../components/ui/icons'
 import { isVideoFile } from '../../lib/files'
-import { useT } from '../../i18n'
+import { useT, type Dict } from '../../i18n'
 import { useFileDrop } from '../shared/useFileDrop'
+
+/** What the empty drop target says: loading, why the last video failed, or what to drop. */
+function dropLabel(loading: boolean, error: Problem | null, dict: Dict): ReactNode {
+  if (loading) return dict.common.loading
+  if (error) return <span className="text-danger">{describeProblem(error, dict)}</span>
+  return dict.animate.originalDrop
+}
 
 /** Optional: the source video, for audio and for frames that were not scanned. */
 export function OriginalDrop() {
@@ -22,7 +31,7 @@ export function OriginalDrop() {
             <span className="block truncate text-sm font-medium" title={original.file.name}>
               {original.file.name}
             </span>
-            <span className="block font-mono text-xs leading-4 text-ink-2">{filling ? t.animate.filling(filling.done, filling.total) : !original.info.canDecodeVideo ? t.animate.audioOnly : original.info.hasAudio ? t.common.withAudio : t.common.noAudio}</span>
+            <span className="block font-mono text-xs leading-4 text-ink-2">{describeOriginal(original.info, filling, t)}</span>
           </span>
           <button type="button" onClick={clearOriginal} aria-label={t.common.clear} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface hover:text-ink">
             <X size={16} />
@@ -39,7 +48,7 @@ export function OriginalDrop() {
           ].join(' ')}
         >
           {originalLoading ? <Spinner size={18} className="shrink-0 text-ink-3" /> : <Film size={18} className="shrink-0 text-ink-3" />}
-          <span>{originalLoading ? t.common.loading : originalError ? <span className="text-danger">{describeProblem(originalError, t)}</span> : t.animate.originalDrop}</span>
+          <span>{dropLabel(originalLoading, originalError, t)}</span>
         </button>
       )}
       {input}

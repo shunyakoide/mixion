@@ -1,5 +1,6 @@
 import { announce } from '../components/ui/announce'
-import { t } from '../i18n'
+import type { ProjectSettings } from '../domain/settings'
+import { t, type Dict } from '../i18n'
 import { useAnimateStore } from './animateStore'
 import { useDemoStore } from './demo'
 import { describeExportNote, describeProblem, describeQrNote } from './describe'
@@ -10,6 +11,14 @@ import { useAppStore } from './store'
 /** Calls `say` with `next` when it is set and differs from `prev`. */
 function onNew<T>(next: T | null | undefined, prev: T | null | undefined, say: (v: T) => void): void {
   if (next != null && next !== prev) say(next)
+}
+
+/** How many frames are cut so far, or '' before any are. */
+export function framesSentence(s: { settings: Pick<ProjectSettings, 'frameCount'> | null; outputFrames: ReadonlyMap<number, unknown> }, dict: Dict): string {
+  const cut = s.outputFrames.size
+  if (!s.settings || cut === 0) return ''
+  const total = s.settings.frameCount
+  return cut >= total ? dict.scan.allDone(total) : dict.scan.partialDone(cut, total)
 }
 
 const alert = (p: Problem) => announce(describeProblem(p), 'alert')
@@ -39,7 +48,7 @@ export function watchAnnouncements(): () => void {
     }),
     useScanStore.subscribe((s, prev) => {
       const dict = t()
-      const frames = !s.settings || s.outputFrames.size === 0 ? '' : s.outputFrames.size >= s.settings.frameCount ? dict.scan.allDone(s.settings.frameCount) : dict.scan.partialDone(s.outputFrames.size, s.settings.frameCount)
+      const frames = framesSentence(s, dict)
       if (s.importing && !prev.importing) announce(dict.scan.importStarted)
       // `reset` (Start over) also clears `importing`, with the list emptied: that is not a finished import.
       else if (!s.importing && prev.importing && s.scans.length > 0) {

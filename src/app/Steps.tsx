@@ -4,6 +4,12 @@ import { useAppStore } from './store'
 import { useStepProgress } from './useStepProgress'
 import { useT } from '../i18n'
 
+/** The current step is bold and underlined; one you cannot reach yet is faded. */
+function stepLook(active: boolean, enabled: boolean): string {
+  if (active) return 'font-semibold text-ink shadow-[inset_0_-2px_0_#0e0e0e]'
+  return enabled ? 'font-medium text-ink-3 hover:text-ink' : 'cursor-not-allowed font-medium text-ink-3/50'
+}
+
 /** Header stepper: a numbered badge per step, the current one underlined across the header's full height. On phones the labels give way to the badges but stay in each button's name. */
 export function Steps() {
   const setStep = useAppStore((s) => s.setStep)
@@ -36,11 +42,7 @@ export function Steps() {
               aria-current={active ? 'step' : undefined}
               className={[
                 'flex items-center gap-2 whitespace-nowrap px-1.5 text-[15px] transition-colors sm:gap-2.5 sm:px-3.5',
-                active
-                  ? 'font-semibold text-ink shadow-[inset_0_-2px_0_#0e0e0e]'
-                  : s.enabled
-                    ? 'font-medium text-ink-3 hover:text-ink'
-                    : 'cursor-not-allowed font-medium text-ink-3/50',
+                stepLook(active, s.enabled),
               ].join(' ')}
             >
               <span

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAnimateStore } from '../src/app/animateStore'
 import { OriginalDrop } from '../src/features/animate/OriginalDrop'
 import { useFileDrop } from '../src/features/shared/useFileDrop'
+import { en } from '../src/i18n/en'
 
 const video = (name: string) => new File([''], name, { type: 'video/mp4' })
 const image = (name: string) => new File([''], name, { type: 'image/png' })
@@ -36,6 +37,16 @@ describe('OriginalDrop', () => {
     render(createElement(OriginalDrop))
     return loadOriginal
   }
+
+  it('says what to drop, that a video is loading, or why the last one failed', () => {
+    open()
+    expect(screen.getByRole('button').textContent).toBe(en.animate.originalDrop)
+    act(() => useAnimateStore.setState({ originalLoading: true }))
+    expect(screen.getByRole('button').textContent).toBe(en.common.loading)
+    act(() => useAnimateStore.setState({ originalLoading: false, originalError: { code: 'message', message: 'boom' } }))
+    const message = screen.getByText('boom')
+    expect(message.className).toBe('text-danger')
+  })
 
   it('keeps a drop to itself, so the page-wide drop on Print does not replace the video', () => {
     const loadOriginal = open()
