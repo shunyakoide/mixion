@@ -5,7 +5,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const pending: { bitmaps: (() => void)[]; warps: ((blobs: Blob[]) => void)[] } = { bitmaps: [], warps: [] }
+const pending: { bitmaps: (() => void)[]; warps: ((blobs: Blob[]) => void)[]; hashes: (() => void)[] } = { bitmaps: [], warps: [], hashes: [] }
+/** When set, each file's hash waits in `pending.hashes` until the test lets it through. */
+let holdHashes = false
 const fakeBitmap = { width: 2480, height: 3508, close: () => undefined }
 /** What every QR read returns; tests swap it for a real page. */
 let qrRead: QrRead = { ok: false, failure: { kind: 'noQr' }, text: null, tried: [] }
@@ -28,7 +30,7 @@ vi.mock('../src/lib/qrPage', async (importOriginal) => ({
 }))
 vi.mock('../src/lib/files', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/lib/files')>()),
-  hashBlob: (blob: Blob) => Promise.resolve(`hash-${blob.size}`),
+  hashBlob: (blob: Blob) => (holdHashes ? new Promise<string>((resolve) => pending.hashes.push(() => resolve(`hash-${blob.size}`))) : Promise.resolve(`hash-${blob.size}`)),
 }))
 
 import { exportIsCurrent, type ExportRecord } from '../src/app/animateStore'
@@ -79,6 +81,8 @@ const file = (name: string, size = 1) => new File(['x'.repeat(size)], name, { ty
 beforeEach(() => {
   pending.bitmaps = []
   pending.warps = []
+  pending.hashes = []
+  holdHashes = false
   qrRead = { ok: false, failure: { kind: 'noQr' }, text: null, tried: [] }
   useScanStore.getState().reset()
   globalThis.URL.createObjectURL ??= () => 'blob:mock'
@@ -269,6 +273,24 @@ describe('importScans', () => {
     expect(s.importing).toBe(false)
     // The abandoned batch did not go on decoding pages that are no longer listed.
     expect(pending.bitmaps).toHaveLength(0)
+  })
+  it('does not add the pages of an import whose files were still being hashed when the list was reset', async () => {
+    holdHashes = true
+    const done = useScanStore.getState().importScans([file('a.jpg', 1), file('b.jpg', 2)])
+    await until('hashes', 2)
+    useScanStore.getState().reset()
+    pending.hashes.splice(0).forEach((release) => release())
+    // Let any page read through, so a batch that wrongly went on still ends.
+    let settled = false
+    void done.then(() => (settled = true))
+    for (let i = 0; i < 100 && !settled; i++) {
+      pending.bitmaps.shift()?.()
+      await settle()
+    }
+    await done
+    const s = useScanStore.getState()
+    expect(s.scans).toEqual([])
+    expect(s.importing).toBe(false)
   })
 })
 

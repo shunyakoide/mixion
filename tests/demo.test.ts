@@ -124,3 +124,28 @@ describe('Try the sample', () => {
     expect(useScanStore.getState().scans).toEqual([mine])
   })
 })
+
+describe('Opening with ?sample', () => {
+  it('does not load the sample clip when Start over is pressed while it is still downloading', async () => {
+    cleanup()
+    history.replaceState(null, '', '/?sample')
+    render(createElement(PrintStep))
+    await settle()
+    expect(pending.fetches).toHaveLength(1)
+    act(() => startOver())
+    pending.fetches.shift()!()
+    await settle()
+    expect(useAppStore.getState().file).toBeNull()
+    expect(location.search).toBe('')
+  })
+  it('loads the sample clip when left alone', async () => {
+    cleanup()
+    history.replaceState(null, '', '/?sample')
+    render(createElement(PrintStep))
+    await settle()
+    pending.fetches.shift()!()
+    await settle()
+    expect(useAppStore.getState().file?.name).toBe('sample.mp4')
+    history.replaceState(null, '', '/')
+  })
+})

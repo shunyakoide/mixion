@@ -405,6 +405,7 @@ async function importBatch(files: File[]): Promise<void> {
   const listed = (id: string) => generation === gen && get().scans.some((x) => x.id === id)
   // The same file added twice brings nothing; drop it and say so. Hashing is quick next to decoding.
   const hashed = await Promise.all(images.map(async (file) => ({ file, hash: await hashBlob(file).catch(() => null) })))
+  if (generation !== gen) return
   const existing = new Map<string, string>()
   for (const x of get().scans) if (x.hash) existing.set(x.hash, x.name)
   const { fresh, skipped } = splitDuplicateFiles(hashed, existing)
