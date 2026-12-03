@@ -1,4 +1,5 @@
 import { useScanStore } from '../../app/scanStore'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 import { frameRangeOnPage, framesOnPage, framesPerPage } from '../../domain/frameMap'
 import { frameLabel } from '../../domain/frameMap'
 import type { ProjectSettings } from '../../domain/settings'
@@ -18,7 +19,6 @@ export function ScanProgress({ settings }: { settings: ProjectSettings }) {
       if (r) missingPages.push({ page: p, range: r })
     }
   }
-  const pct = Math.round((100 * done) / Math.max(1, settings.frameCount))
   return (
     <div className="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5">
       <div className="flex items-baseline justify-between gap-3">
@@ -28,9 +28,7 @@ export function ScanProgress({ settings }: { settings: ProjectSettings }) {
           <span className="text-[13px] font-medium text-ink-3"> / {settings.frameCount}</span>
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-rule-2" role="progressbar" aria-labelledby="scan-progress-title" aria-valuemin={0} aria-valuenow={done} aria-valuemax={settings.frameCount}>
-        <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${pct}%` }} />
-      </div>
+      <ProgressBar className="w-full" aria-labelledby="scan-progress-title" value={done} max={settings.frameCount} />
       {missingPages.length > 0 ? (
         <div className="text-[13px] text-ink-2">
           <div className="mb-1.5 text-xs text-ink-3">{t.scan.missingPages}</div>

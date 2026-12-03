@@ -4,6 +4,7 @@ import { useAnimateStore, videoFileName, type ExportKind, type ResolvedFrames } 
 import { useExportStore } from '../../app/exportStore'
 import { Button } from '../../components/ui/Button'
 import { Chip, ChipGroup } from '../../components/ui/Chip'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 import { Switch } from '../../components/ui/Switch'
 import { gifWidthOptions, MP4_QUALITIES, type Mp4Quality, type SizeChoice, mp4Bitrate, outputDims, resolveGifWidth, resolveSize, sizeOptionsFor } from '../../domain/exportOptions'
 import type { ProjectSettings } from '../../domain/settings'
@@ -112,24 +113,15 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
       </Button>
       {busy ? (
         <div className="flex items-center gap-3">
-          <div
-            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule-3"
-            role="progressbar"
-            aria-label={t.animate.exporting(busy.kind.toUpperCase())}
-            aria-valuemin={0}
-            aria-valuenow={busy.done}
-            aria-valuemax={busy.total}
-          >
-            <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${(100 * busy.done) / Math.max(1, busy.total)}%` }} />
-          </div>
-          <button
-            type="button"
+          <ProgressBar className="min-w-0 flex-1" aria-label={t.animate.exporting(busy.kind.toUpperCase())} value={busy.done} max={busy.total} />
+          <Button
+            variant="link"
+            className="shrink-0"
             // Cancel disappears once pressed: put focus back on the export button it stopped.
             onClick={() => { cancelExport(); document.getElementById(`export-${busy.kind}`)?.focus() }}
-            className="shrink-0 text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink"
           >
             {t.common.cancel}
-          </button>
+          </Button>
         </div>
       ) : (
         <p className="text-center font-mono text-xs text-ink-3">{videoFileName(settings, size, 'mp4')}</p>
