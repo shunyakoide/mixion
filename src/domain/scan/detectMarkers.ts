@@ -9,7 +9,7 @@
  */
 import { CORNERS, LAYOUT_CONSTANTS, type Corner, type Layout, type Point, type Rect } from '../layout'
 import { MARKER_COUNT, MARKER_MODULES, decodeMarkerId, markerModules } from '../markers'
-import type { RgbaImage } from './rgba'
+import { luma, type RgbaImage } from './rgba'
 
 export interface QrCornersPx {
   topLeft: Point
@@ -146,8 +146,7 @@ export function findMarkerNear(image: RgbaImage, predicted: Point, markerPx: num
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = ((y0 + y) * image.width + (x0 + x)) * 4
-      const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000
-      const v = g | 0
+      const v = luma(d, i) | 0
       gray[y * w + x] = v
       hist[v]++
     }
@@ -227,7 +226,7 @@ export function decodeMarker(image: RgbaImage, hit: MarkerHit, maxHamming = 4): 
       for (let x = Math.round(px) - rad; x <= Math.round(px) + rad; x++) {
         if (x < 0 || x >= image.width) continue
         const i = (y * image.width + x) * 4
-        sum += (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000
+        sum += luma(d, i)
         n++
       }
     }

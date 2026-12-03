@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { downscaleRgba, thinBlack, type RgbaImage } from '../src/domain/scan/rgba'
+import { downscaleRgba, luma, thinBlack, type RgbaImage } from '../src/domain/scan/rgba'
 
 /** Build an RGBA image from rows of '#' (black) and '.' (white). */
 function fromAscii(rows: string[]): RgbaImage {
@@ -92,5 +92,13 @@ describe('downscaleRgba', () => {
     const img = fromAscii(['#.', '.#'])
     expect(downscaleRgba(img, 2)).toBe(img)
     expect(downscaleRgba(img, 10)).toBe(img)
+  })
+})
+
+describe('luma', () => {
+  // Marker search, marker reading and the QR pass threshold on this one value, so its weights are pinned here.
+  it('weighs red, green and blue as Rec. 601 does, unrounded', () => {
+    const d = new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 10, 20, 30, 255])
+    expect([0, 4, 8, 12].map((i) => luma(d, i))).toEqual([76.245, 149.685, 29.07, 18.15])
   })
 })

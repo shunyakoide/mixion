@@ -27,6 +27,8 @@
 
 html {
   overscroll-behavior-y: none;
+  /* The sticky header's height (h-15 and its 1px border), so a focused heading or control is never scrolled under it. */
+  scroll-padding-top: calc(var(--spacing) * 15 + 1px);
 }
 
 body {

@@ -11,6 +11,7 @@ import { PrintStep } from './features/print/PrintStep'
 import { ScanStep } from './features/scan/ScanStep'
 import { Logo } from './components/ui/Logo'
 import { Announcer } from './components/ui/Announcer'
+import { focusMainHeading } from './components/ui/focusHeading'
 import { watchAnnouncements } from './app/announcements'
 import { GitHub } from './components/ui/icons'
 import { Tooltip } from './components/ui/Tooltip'
@@ -30,16 +31,12 @@ export default function App() {
     document.title = step === 'print' ? HOME_TITLE : `${t.steps[step]} — Mixion`
   }, [step, t])
   useEffect(() => watchAnnouncements(), [])
-  const mainRef = useRef<HTMLElement>(null)
   const shownStep = useRef(step)
   // A new step replaces the whole screen, so the focused control is gone; move focus to the new screen's heading so keyboard and screen reader users land on it.
   useEffect(() => {
     if (shownStep.current === step) return
     shownStep.current = step
-    const heading = mainRef.current?.querySelector('h1')
-    if (!heading) return
-    heading.tabIndex = -1
-    heading.focus()
+    focusMainHeading()
   }, [step])
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -65,7 +62,7 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main ref={mainRef} className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
+      <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
         {missing.length > 0 ? <Unsupported missing={missing} /> : step === 'print' ? <PrintStep /> : step === 'scan' ? <ScanStep /> : <AnimateStep />}
       </main>
       <Announcer />
