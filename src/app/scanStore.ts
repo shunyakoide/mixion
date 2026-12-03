@@ -376,7 +376,7 @@ async function importBatch(files: File[], gen: number): Promise<void> {
   }
   if (generation !== gen) return
   // Pages read before any QR fixed the settings had no layout to work with; give them one now.
-  // `x` is from before the loop; `reanalyze` checks whether the page is busy as it is now.
+  // Applied, applying and broken pages are skipped by their status when the pass began; a page busy now is refused by `reanalyze`.
   if (get().settings) {
     for (const x of get().scans) {
       if (x.page === null && x.status !== 'applied' && x.status !== 'applying' && x.status !== 'error') await reanalyze(x.id, { autoRotate: true })

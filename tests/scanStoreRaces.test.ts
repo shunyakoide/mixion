@@ -6,6 +6,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const pending: { bitmaps: (() => void)[]; warps: ((blobs: Blob[]) => void)[]; hashes: (() => void)[] } = { bitmaps: [], warps: [], hashes: [] }
+/** Names of the files decoded, in order, so a test can tell which pages were read. */
+let opened: string[] = []
 /** When set, each file's hash waits in `pending.hashes` until the test lets it through. */
 let holdHashes = false
 /** What every QR read returns; tests swap it for a real page. */
@@ -27,7 +29,10 @@ function fakePage(blob: Blob, width = 2480, height = 3508): BitmapPage {
 
 // Decoding a page waits until the test lets it through.
 vi.mock('../src/lib/bitmapPage', () => ({
-  openPage: (blob: Blob) => new Promise<BitmapPage>((resolve) => pending.bitmaps.push(() => resolve(fakePage(blob)))),
+  openPage: (blob: Blob) => {
+    opened.push(blob instanceof File ? blob.name : '')
+    return new Promise<BitmapPage>((resolve) => pending.bitmaps.push(() => resolve(fakePage(blob))))
+  },
 }))
 vi.mock('../src/workers/warpPool', () => ({
   warmUpWarpPool: () => undefined,
@@ -89,6 +94,7 @@ beforeEach(() => {
   pending.warps = []
   pending.hashes = []
   holdHashes = false
+  opened = []
   qrRead = { ok: false, failure: { kind: 'noQr' }, text: null, tried: [] }
   useScanStore.getState().reset()
   globalThis.URL.createObjectURL ??= () => 'blob:mock'
@@ -312,6 +318,43 @@ describe('importScans', () => {
     await done
     const s = useScanStore.getState()
     expect(s.scans).toEqual([])
+  })
+})
+
+describe('the pass after an import', () => {
+  /** Import one page while `waiting` and `other` are listed without a page; stop once the pass is reading `waiting` again. */
+  async function untilPassReads(other: ScanItem) {
+    useScanStore.setState({ settings, settingsSource: 'qr', scans: [scan('waiting'), other] })
+    const done = useScanStore.getState().importScans([file('new.jpg')])
+    await until('bitmaps')
+    pending.bitmaps.shift()!()
+    await until('bitmaps')
+    expect(opened).toEqual(['new.jpg', 'waiting.jpg'])
+    // Wrapped: an async function handing back a promise would wait for it.
+    return { done }
+  }
+  async function release(done: Promise<void>) {
+    let settled = false
+    void done.then(() => (settled = true))
+    for (let i = 0; i < 100 && !settled; i++) {
+      pending.bitmaps.shift()?.()
+      await settle()
+    }
+    await done
+  }
+  it('reads a page that was being read when the pass began and is done by the time the pass gets to it', async () => {
+    const { done } = await untilPassReads(scan('rotated', { status: 'detecting' }))
+    // Its rotate ends while the pass is busy with the page before it.
+    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'rotated' ? { ...x, status: 'needs_corners' } : x)) }))
+    await release(done)
+    expect(opened).toContain('rotated.jpg')
+  })
+  it('does not read a page that was being cut when the pass began, even once the cut is over', async () => {
+    // Its page number was cleared during the cut.
+    const { done } = await untilPassReads(scan('cut', { status: 'applying' }))
+    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'cut' ? { ...x, status: 'needs_corners' } : x)) }))
+    await release(done)
+    expect(opened).not.toContain('cut.jpg')
   })
 })
 
