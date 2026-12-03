@@ -49,12 +49,12 @@ describe('Announcer', () => {
 
 describe('PDF and PNG save', () => {
   it('reads each phase once, not every page, and the saved file name at the end', () => {
-    useAppStore.setState({ status: 'extracting', progress: { label: en.app.extractingFrames, done: 0, total: 40 } })
+    useAppStore.setState({ status: 'extracting', progress: { phase: 'extractingFrames', done: 0, total: 40 } })
     expect(region('status')).toBe(en.app.extractingFrames)
     const n = useAnnouncer.getState().status.n
-    useAppStore.setState({ progress: { label: en.app.extractingFrames, done: 20, total: 40 } })
-    useAppStore.setState({ status: 'building', progress: { label: en.app.buildingPdf, done: 0, total: 4 } })
-    useAppStore.setState({ progress: { label: en.app.buildingPdf, done: 3, total: 4 } })
+    useAppStore.setState({ progress: { phase: 'extractingFrames', done: 20, total: 40 } })
+    useAppStore.setState({ status: 'building', progress: { phase: 'buildingPdf', done: 0, total: 4 } })
+    useAppStore.setState({ progress: { phase: 'buildingPdf', done: 3, total: 4 } })
     expect(useAnnouncer.getState().status.n).toBe(n + 1)
     expect(region('status')).toBe(en.app.buildingPdf)
     useAppStore.setState({ status: 'saving', progress: null })
@@ -63,21 +63,25 @@ describe('PDF and PNG save', () => {
   })
 
   it('reads a failed save as an alert, and the same error again after a retry', () => {
-    useAppStore.setState({ pdfError: 'disk full' })
+    useAppStore.setState({ pdfError: { code: 'message', message: 'disk full' } })
     expect(region('alert')).toBe('disk full')
     const n = useAnnouncer.getState().alert.n
     useAppStore.setState({ pdfError: null })
-    useAppStore.setState({ pdfError: 'disk full' })
+    useAppStore.setState({ pdfError: { code: 'message', message: 'disk full' } })
     expect(useAnnouncer.getState().alert.n).toBe(n + 1)
   })
 
   it('reads a video that cannot be loaded, a frame that cannot be read and a failed sample as alerts', () => {
-    useAppStore.setState({ loadError: 'cannot decode' })
-    expect(region('alert')).toBe('cannot decode')
-    useAppStore.setState({ frameError: 'frame 3 failed' })
-    expect(region('alert')).toBe('frame 3 failed')
-    useDemoStore.setState({ error: 'sample 404' })
-    expect(region('alert')).toBe('sample 404')
+    useAppStore.setState({ loadError: { code: 'cannotDecode', codec: 'av01' } })
+    expect(region('alert')).toBe(en.app.cannotDecode('av01'))
+    useAppStore.setState({ frameError: { code: 'frameFailed', at: 0.375 } })
+    expect(region('alert')).toBe(en.errors.frameFailed(0.375))
+    // The same failure from the next chunk of frames is not read again.
+    const n = useAnnouncer.getState().alert.n
+    useAppStore.setState({ frameError: { code: 'frameFailed', at: 0.375 } })
+    expect(useAnnouncer.getState().alert.n).toBe(n)
+    useDemoStore.setState({ error: { code: 'sampleLoadFailed', status: 404 } })
+    expect(region('alert')).toBe(en.demo.sampleLoadFailed(404))
   })
 })
 
@@ -93,10 +97,10 @@ describe('MP4 and GIF export', () => {
   })
 
   it('reads a failed export and an unreadable original as alerts', () => {
-    useAnimateStore.setState({ exportError: 'encoder failed' })
-    expect(region('alert')).toBe('encoder failed')
-    useAnimateStore.setState({ originalError: 'not a video' })
-    expect(region('alert')).toBe('not a video')
+    useAnimateStore.setState({ exportError: { code: 'mp4Failed' } })
+    expect(region('alert')).toBe(en.errors.mp4Failed)
+    useAnimateStore.setState({ originalError: { code: 'noVideoTrackInFile' } })
+    expect(region('alert')).toBe(en.errors.noVideoTrackInFile)
   })
 })
 
@@ -111,7 +115,7 @@ describe('Scan import', () => {
     const n = useAnnouncer.getState().status.n
     const alerts = useAnnouncer.getState().alert.n
     // A page that is not open fails: the summary counts it, no alert per page.
-    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, error: 'cannot read b.jpg' } : x)) }))
+    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, error: { code: 'cannotLoadImage', name: 'b.jpg' } } : x)) }))
     expect(useAnnouncer.getState().alert.n).toBe(alerts)
     useScanStore.setState({ outputFrames: frames(2) })
     useScanStore.setState({ outputFrames: frames(4) })
@@ -137,12 +141,12 @@ describe('Scan import', () => {
   })
 
   it("reads the open page's error and QR warning when they appear, not when another page is opened", () => {
-    useScanStore.setState({ settings, scans: [scan('a'), scan('b', { error: 'old', qrNote: { kind: 'noQr' }, pageSource: 'order' })], selectedId: 'a' })
+    useScanStore.setState({ settings, scans: [scan('a'), scan('b', { error: { code: 'message', message: 'old' }, qrNote: { kind: 'noQr' }, pageSource: 'order' })], selectedId: 'a' })
     const n = useAnnouncer.getState().alert.n
     useScanStore.setState({ selectedId: 'b' })
     expect(useAnnouncer.getState().alert.n).toBe(n)
-    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, error: 'cut failed' } : x)) }))
-    expect(region('alert')).toBe('cut failed')
+    useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, error: { code: 'badCorners', cause: { code: 'message', message: 'singular' } } } : x)) }))
+    expect(region('alert')).toBe(en.scan.errBadCorners('singular'))
     useScanStore.setState((s) => ({ scans: s.scans.map((x) => (x.id === 'b' ? { ...x, qrNote: { kind: 'otherProject', projectId: 'XYZ' } } : x)) }))
     expect(region('alert')).toBe(en.scan.errOtherProject('XYZ'))
     // A page placed by its markers shows the note greyed, as a remark, so it is not read as an error.
@@ -153,6 +157,7 @@ describe('Scan import', () => {
   it('reads a wrong file type as an alert, from the real import', async () => {
     await useScanStore.getState().importScans([new File(['x'], 'notes.txt', { type: 'text/plain' })])
     expect(region('alert')).toBe(en.scan.errChooseImages)
+    expect(useScanStore.getState().importError).toEqual({ code: 'chooseImages' })
     const n = useAnnouncer.getState().alert.n
     await useScanStore.getState().importScans([new File(['x'], 'notes.txt', { type: 'text/plain' })])
     expect(useAnnouncer.getState().alert.n).toBe(n + 1)

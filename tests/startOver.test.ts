@@ -19,7 +19,7 @@ describe('startOver', () => {
     useScanStore.setState({ settings, outputFrames: new Map([[1, { blob: from.get(1)!.blob, source: 'scan' as const }]]) })
     useAnimateStore.setState({ exported: { mp4: null, gif: { name: 'a.gif', from, settings } }, exportNote: { kind: 'gif', bytes: 1 } })
     useAppStore.setState({ step: 'animate', sample: true })
-    useDemoStore.setState({ error: 'failed' })
+    useDemoStore.setState({ error: { code: 'loadVideoFirst' } })
 
     startOver()
 

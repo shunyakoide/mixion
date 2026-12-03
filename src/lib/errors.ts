@@ -1,8 +1,8 @@
 /**
  * What can go wrong in lib, as data. lib knows nothing about languages: it
  * throws a MediaError carrying a code and whatever the message will need,
- * and the store or component that shows it translates (see `describeError`
- * in i18n). That keeps lib loadable in a Worker, where the locale store
+ * and the screen that shows it translates (see `describeProblem` in
+ * src/app/describe.ts). That keeps lib loadable in a Worker, where the locale store
  * and the document do not exist.
  */
 

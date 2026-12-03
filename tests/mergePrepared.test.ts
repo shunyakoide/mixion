@@ -168,7 +168,7 @@ describe('image and corners', () => {
     expect(r.item).toMatchObject({ file, width: 3508, height: 2480, rotation: 90 })
   })
   it('replaces hand-placed corners with what the detector found, and clears them when it found nothing', () => {
-    const placed = scan('a', { corners: found, cornerSource: 'manual', fitError: 1.5, error: 'old' })
+    const placed = scan('a', { corners: found, cornerSource: 'manual', fitError: 1.5, error: { code: 'chooseImages' } })
     const partial = { corners: { 0: found[0], 1: found[1] }, missing: [2, 3] as const }
     const r = merge(placed, prepared({ detected: { corners: partial.corners, missing: [...partial.missing] } }), withSettings())
     expect(r.item).toMatchObject({ corners: partial.corners, detectedCorners: partial.corners, missingCorners: [2, 3], cornerSource: 'auto', fitError: null, error: null, status: 'needs_corners' })

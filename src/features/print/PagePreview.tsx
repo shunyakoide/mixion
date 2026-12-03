@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { describeProblem } from '../../app/describe'
 import { deriveLayout, deriveSettings, previewFrameNumbers, useAppStore } from '../../app/store'
 import type { Layout } from '../../domain/layout'
 import type { ProjectSettings } from '../../domain/settings'
@@ -133,7 +134,7 @@ function PageCard({ settings, layout, page }: { settings: ProjectSettings; layou
         {visible && missing && (
           <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center px-4">
             {frameError ? (
-              <span className="rounded-full bg-danger px-3 py-1 text-center text-xs text-white">{frameError}</span>
+              <span className="rounded-full bg-danger px-3 py-1 text-center text-xs text-white">{describeProblem(frameError, t)}</span>
             ) : (
               <span className="flex items-center gap-2 rounded-full bg-ink/80 px-3 py-1 text-xs text-white">
                 <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />

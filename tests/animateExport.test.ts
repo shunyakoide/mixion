@@ -176,7 +176,7 @@ describe('exportVideo', () => {
     await until('mp4')
     pending.mp4.shift()!.reject(new Error('boom'))
     await done
-    expect(useAnimateStore.getState().exportError).toBe('boom')
+    expect(useAnimateStore.getState().exportError).toEqual({ code: 'message', message: 'boom' })
     expect(useAnimateStore.getState().exporting).toBeNull()
   })
 })

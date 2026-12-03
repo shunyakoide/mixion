@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { describeProblem } from '../../app/describe'
 import { useAppStore } from '../../app/store'
 import type { ProjectSettings } from '../../domain/settings'
 import { Player } from '../shared/Player'
@@ -54,7 +55,7 @@ export function FpsPreview({ settings }: { settings: ProjectSettings }) {
         ) : (
           <div className="flex aspect-video items-center justify-center rounded-[20px] bg-rule-3 px-4 text-center text-xs">
             {frameError ? (
-              <span className="rounded-full bg-danger px-3 py-1 text-white">{frameError}</span>
+              <span className="rounded-full bg-danger px-3 py-1 text-white">{describeProblem(frameError, t)}</span>
             ) : (
               <span className="flex items-center gap-2 text-ink-2">
                 <span className="h-3 w-3 animate-spin rounded-full border-2 border-ink-3/40 border-t-ink-2" aria-hidden />

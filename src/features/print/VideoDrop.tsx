@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { describeProblem } from '../../app/describe'
 import { useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
 import { Spinner, Upload } from '../../components/ui/icons'
@@ -107,7 +108,7 @@ export function VideoDrop() {
                 <Spinner size={12} /> {t.common.loading}
               </span>
             ) : loadError ? (
-              <span className="text-danger">{loadError}</span>
+              <span className="text-danger">{describeProblem(loadError, t)}</span>
             ) : (
               meta.join(' · ')
             )}
