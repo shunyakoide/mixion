@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { MarkerGlyph } from './MarkerGlyph'
 import { cornerFromPosition, cornerKey, cornersConsistent, expectedCorner } from '../../domain/scan/cornerGeometry'
 import { checkOrientation } from '../../domain/scan/orientation'
-import { describeQrNote, useScanStore, type ScanItem } from '../../app/scanStore'
+import { describeProblem, describeQrNote } from '../../app/describe'
+import { useScanStore, type ScanItem } from '../../app/scanStore'
 import { cuttable } from '../../app/mergePrepared'
 import { Check, RotateCw, X } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
@@ -484,7 +485,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           {t.scan.resetCorners}
         </Button>
         {scan.status === 'applied' && <span className="text-[13px] text-ink-2">{t.scan.cutDone}</span>}
-        {scan.error && <span className="text-[13px] text-danger">{scan.error}</span>}
+        {scan.error && <span className="text-[13px] text-danger">{describeProblem(scan.error, t)}</span>}
       </div>
     </div>
   )

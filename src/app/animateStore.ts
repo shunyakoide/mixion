@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { describeAudioNote, describeError, t, type Dict } from '../i18n'
+import { problemOf, type Problem } from './problem'
 import type { SizeChoice } from '../domain/exportOptions'
 import type { Dims } from '../domain/layout'
 import { fileBaseName, type ProjectSettings } from '../domain/settings'
@@ -13,9 +13,14 @@ import { extractMissing } from '../lib/video/extractMissing'
 
 export type FrameSource = 'scan' | 'original' | 'hold' | 'blank'
 
+/** The cut frames by frame number, as the Scan store holds them. */
+export type CutFrames = ReadonlyMap<number, { blob: Blob }>
+
 export interface ResolvedFrames {
   frames: Blob[]
   sources: FrameSource[]
+  /** The cut frames these were made from, so an export can tell later whether they have changed. */
+  from: CutFrames
 }
 
 export type ExportKind = 'mp4' | 'gif'
@@ -24,6 +29,8 @@ export type ExportKind = 'mp4' | 'gif'
 export interface ExportJob {
   settings: ProjectSettings
   frames: Blob[]
+  /** The cut frames `frames` were made from. */
+  from: CutFrames
   size: SizeChoice
   /** MP4 frame size. */
   dims: Dims
@@ -37,6 +44,20 @@ export interface ExportJob {
 /** What the last save gave, for the note under the export buttons. */
 export type ExportNote = { kind: 'mp4'; bytes: number; audioCopied: boolean; audioNote: AudioNote | null } | { kind: 'gif'; bytes: number }
 
+/** A saved MP4 or GIF and what it was made from. */
+export interface ExportRecord {
+  name: string
+  from: CutFrames
+  settings: ProjectSettings
+}
+
+/** Whether a saved export was made from these cut frames and settings, so it still stands for the current work. */
+export function exportIsCurrent(record: ExportRecord | null, cut: CutFrames, settings: ProjectSettings | null): boolean {
+  if (!record || record.settings !== settings || record.from.size !== cut.size) return false
+  for (const [f, frame] of record.from) if (cut.get(f)?.blob !== frame.blob) return false
+  return true
+}
+
 /** The name an MP4 or GIF of this project is saved under. */
 export function videoFileName(settings: ProjectSettings, size: SizeChoice, kind: ExportKind): string {
   return `${fileBaseName(settings, size === 'source' ? undefined : `${size}p`)}.${kind}`
@@ -46,17 +67,17 @@ interface AnimateState {
   /** Optional source video: audio and fallback frames. Kept even when this browser cannot decode its video, for the audio. */
   original: { file: File; info: VideoInfo } | null
   originalLoading: boolean
-  originalError: string | null
+  originalError: Problem | null
   /** Frames taken from the original at the project fps, by frame number. */
   originalFrames: Map<number, Blob>
   /** How far the frames for the current resolve have been taken from the original; null when nothing is being taken. */
   filling: { done: number; total: number } | null
-  /** Last export per format (file name), for the step indicator. */
-  exported: { mp4: string | null; gif: string | null }
+  /** Last export per format, for the step indicator; `exportIsCurrent` says whether it still counts. */
+  exported: { mp4: ExportRecord | null; gif: ExportRecord | null }
   /** The export in progress and how many frames it has encoded. */
   exporting: { kind: ExportKind; done: number; total: number } | null
   exportNote: ExportNote | null
-  exportError: string | null
+  exportError: Problem | null
 
   loadOriginal: (file: File) => Promise<void>
   clearOriginal: () => void
@@ -66,15 +87,13 @@ interface AnimateState {
    * original is the slow part; `signal` stops it, and so do `clearOriginal`,
    * a new original and `reset`.
    */
-  resolveFrames: (settings: ProjectSettings, cut: ReadonlyMap<number, { blob: Blob }>, options?: { signal?: AbortSignal }) => Promise<ResolvedFrames>
+  resolveFrames: (settings: ProjectSettings, cut: CutFrames, options?: { signal?: AbortSignal }) => Promise<ResolvedFrames>
   /** Encode, save and record an MP4 or GIF. One at a time: a second call while one runs is ignored. */
   exportVideo: (kind: ExportKind, job: ExportJob) => Promise<void>
   /** Stop the export in progress. A stopped export shows no error and records nothing, even when its save dialog was already open. */
   cancelExport: () => void
   /** The export panel is gone: stop its export and drop its note and error, as leaving the screen always did. */
   leaveExport: () => void
-  /** The cut frames are gone, so what was exported from them no longer counts. */
-  forgetExports: () => void
   /** Drop the original video, its frames and the export record, stopping an export in progress. */
   reset: () => void
 }
@@ -126,7 +145,7 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
       set({ original: { file, info }, originalLoading: false })
     } catch (e) {
       if (pendingOriginal !== file) return
-      set({ originalLoading: false, originalError: describeError(e) })
+      set({ originalLoading: false, originalError: problemOf(e) })
     }
   },
 
@@ -201,10 +220,10 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
       frames.push(blank)
       sources.push('blank')
     }
-    return { frames, sources }
+    return { frames, sources, from: cut }
   },
 
-  exportVideo: async (kind, { settings, frames, size, dims, bitrate, gifWidth, withAudio }) => {
+  exportVideo: async (kind, { settings, frames, from, size, dims, bitrate, gifWidth, withAudio }) => {
     if (job) return
     const own = new AbortController()
     job = own
@@ -231,10 +250,10 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
       // Cancelled or started over during the dialog: nothing to record the save against.
       throwIfAborted(signal)
       if (saved === 'cancelled') return
-      set((s) => ({ exported: { ...s.exported, [kind]: name }, exportNote: note }))
+      set((s) => ({ exported: { ...s.exported, [kind]: { name, from, settings } }, exportNote: note }))
     } catch (e) {
       // A cancelled export is not a failure.
-      if (!isAbort(e) && !signal.aborted) set({ exportError: describeError(e) })
+      if (!isAbort(e) && !signal.aborted) set({ exportError: problemOf(e) })
     } finally {
       if (job === own) {
         job = null
@@ -250,18 +269,9 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
     set({ exporting: null, exportNote: null, exportError: null })
   },
 
-  forgetExports: () => set({ exported: { mp4: null, gif: null } }),
-
   reset: () => {
     dropOriginalWork()
     dropExport()
     set({ original: null, originalLoading: false, originalError: null, originalFrames: new Map(), filling: null, exported: { mp4: null, gif: null }, exporting: null, exportNote: null, exportError: null })
   },
 }))
-
-/** The sentence for a finished MP4 or GIF export. */
-export function describeExportNote(note: ExportNote, dict: Dict = t()): string {
-  const mb = (note.bytes / 1024 / 1024).toFixed(1)
-  if (note.kind === 'gif') return dict.animate.savedGif(mb)
-  return dict.animate.savedMp4(mb, note.audioCopied ? dict.common.withAudio : note.audioNote ? describeAudioNote(note.audioNote, dict) : null)
-}

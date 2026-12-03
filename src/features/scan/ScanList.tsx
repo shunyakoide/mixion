@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { describeProblem } from '../../app/describe'
 import { useScanStore, type ScanItem } from '../../app/scanStore'
 import { Upload, X } from '../../components/ui/icons'
 import { framesPerPage } from '../../domain/frameMap'
@@ -65,7 +66,7 @@ export function ScanList() {
           e.target.value = ''
         }}
       />
-      {importError && <p className="text-sm text-danger">{importError}</p>}
+      {importError && <p className="text-sm text-danger">{describeProblem(importError, t)}</p>}
       {skippedDuplicates.length > 0 && (
         <div className="flex items-start gap-2 rounded-xl bg-warn/10 py-2 pl-3 pr-1 text-xs text-ink-2">
           <span className="min-w-0 flex-1">

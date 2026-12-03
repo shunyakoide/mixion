@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { useAnimateStore } from '../../app/animateStore'
+import { describeProblem } from '../../app/describe'
 import { Film, Spinner, X } from '../../components/ui/icons'
 import { firstFileFromDrop, isVideoFile } from '../../lib/files'
 import { useT } from '../../i18n'
@@ -48,7 +49,7 @@ export function OriginalDrop() {
           ].join(' ')}
         >
           {originalLoading ? <Spinner size={18} className="shrink-0 text-ink-3" /> : <Film size={18} className="shrink-0 text-ink-3" />}
-          <span>{originalLoading ? t.common.loading : originalError ? <span className="text-danger">{originalError}</span> : t.animate.originalDrop}</span>
+          <span>{originalLoading ? t.common.loading : originalError ? <span className="text-danger">{describeProblem(originalError, t)}</span> : t.animate.originalDrop}</span>
         </button>
       )}
       <input ref={inputRef} type="file" accept="video/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void loadOriginal(f); e.target.value = '' }} />

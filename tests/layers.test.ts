@@ -7,7 +7,7 @@
  * each other; what two of them share lives in `src/features/shared`. A worker or a test that imports from a screen folder is how
  * the rule used to break.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -45,6 +45,14 @@ function imports(file: string): string[] {
   return allImports(file).filter((spec) => spec.startsWith('.'))
 }
 
+/** The source file an import resolves to: as written, with .ts or .tsx, or a folder's index; null for anything else (an asset, say). */
+function sourceFile(path: string): string | null {
+  for (const p of [path, `${path}.ts`, `${path}.tsx`, join(path, 'index.ts')]) {
+    if (/\.tsx?$/.test(p) && existsSync(p) && statSync(p).isFile()) return p
+  }
+  return null
+}
+
 function layerOf(file: string): string {
   return relative(SRC, file).split('/')[0]
 }
@@ -80,6 +88,26 @@ describe('src layers', () => {
       expect(offences).toEqual([])
     })
   }
+
+  // A store keeps codes and the screen words them, so a language switch reaches what is already shown (src/app/describe.ts).
+  it('the stores do not import i18n, directly or through other files', () => {
+    const offences: string[] = []
+    for (const store of walk(join(SRC, 'app'))) {
+      if (!/\bcreate</.test(readFileSync(store, 'utf8'))) continue
+      const seen = new Set([store])
+      const queue = [store]
+      for (const file of queue) {
+        for (const spec of imports(file)) {
+          const target = sourceFile(resolve(dirname(file), spec))
+          if (!target || seen.has(target)) continue
+          seen.add(target)
+          if (layerOf(target) === 'i18n') offences.push(`${relative(SRC, store)} → … → ${relative(SRC, file)} → ${spec}`)
+          else queue.push(target)
+        }
+      }
+    }
+    expect(offences).toEqual([])
+  })
 
   it('the print, scan and animate screens do not import each other', () => {
     const offences: string[] = []

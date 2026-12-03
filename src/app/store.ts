@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { describeError, t } from '../i18n'
+import { problemOf, type Problem } from './problem'
 import { framesOnPage, framesPerPage } from '../domain/frameMap'
 import { GRID_PRESETS, coerceGridPreset, type GridPreset, type Layout } from '../domain/layout'
 import { createProjectSettings, fileBaseName, generateProjectId, isValidFps, layoutFromSettings, settingsProblem, type ProjectSettings, type SettingsProblem } from '../domain/settings'
@@ -15,8 +15,11 @@ export const STEP_ORDER: readonly Step[] = ['print', 'scan', 'animate']
 
 type PrintStatus = 'idle' | 'extracting' | 'building' | 'saving' | 'done'
 
+/** The phase of a PDF or PNG save; its name is in the dictionary under `app`. */
+export type PrintPhase = 'extractingFrames' | 'buildingPdf' | 'renderingPages'
+
 export interface Progress {
-  label: string
+  phase: PrintPhase
   done: number
   total: number
 }
@@ -27,7 +30,7 @@ interface PrintSlice {
   /** Long-lived decoder for `file`. */
   extractor: FrameExtractor | null
   probing: boolean
-  loadError: string | null
+  loadError: Problem | null
   /** True while the bundled sample clip is the source. */
   sample: boolean
   fps: number
@@ -36,10 +39,10 @@ interface PrintSlice {
   /** JPEG blobs by 1-based frame number. Cleared when the source or fps changes. */
   frames: Map<number, Blob>
   /** Why the last preview extraction failed, shown on the page instead of the spinner. */
-  frameError: string | null
+  frameError: Problem | null
   status: PrintStatus
   progress: Progress | null
-  pdfError: string | null
+  pdfError: Problem | null
   /** Name of the PDF or zip that was last saved. */
   lastSaved: string | null
   savedKind: 'pdf' | 'png' | null
@@ -127,13 +130,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       const info = await probeVideo(file)
       if (get().file !== file) return
       if (!info.canDecodeVideo) {
-        set({ probing: false, loadError: t().app.cannotDecode(info.videoCodec ?? null) })
+        set({ probing: false, loadError: { code: 'cannotDecode', codec: info.videoCodec ?? null } })
         return
       }
       set({ info, gridKey: coerceGridPreset(get().gridKey, info), probing: false, extractor: new FrameExtractor(file, { maxSide: PRINT_FRAME_MAX_SIDE }) })
     } catch (e) {
       if (get().file !== file) return
-      set({ probing: false, loadError: describeError(e) })
+      set({ probing: false, loadError: problemOf(e) })
     }
   },
 
@@ -159,20 +162,22 @@ export const useAppStore = create<AppState>((set, get) => ({
       got = await extractMissing(extractor, fps, frames, frameNumbers, { signal: source.signal })
     } catch (e) {
       const now = get()
-      if (now.file === file && now.fps === fps && !isAbort(e)) set({ frameError: describeError(e) })
+      // Each page and preview chunk asks for its own frames, so one bad clip fails once per request, each at its own time: the first failure wins and stays until the clip or frame rate changes, so it is read once.
+      if (now.file === file && now.fps === fps && !isAbort(e)) set({ frameError: now.frameError ?? problemOf(e) })
       return
     }
     if (got.size === 0) return
     // Ignore results if the source changed meanwhile.
     const now = get()
     if (now.file !== file || now.fps !== fps) return
-    set({ frames: merge(now.frames, got), frameError: null })
+    // frameError stays: the pages that got their frames show them, the rest still cannot.
+    set({ frames: merge(now.frames, got) })
   },
 
   createPdf: () =>
     printRun(async (settings, signal) => {
       const frames = await extractAllFrames(settings, signal)
-      set({ status: 'building', progress: { label: t().app.buildingPdf, done: 0, total: settings.pageCount } })
+      set({ status: 'building', progress: { phase: 'buildingPdf', done: 0, total: settings.pageCount } })
       const bytes = await buildPrintPdf({
         settings,
         getFrameImage: async (frame) => {
@@ -181,7 +186,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         },
         onProgress: (done, total) => {
           throwIfAborted(signal)
-          set({ progress: { label: t().app.buildingPdf, done, total } })
+          set({ progress: { phase: 'buildingPdf', done, total } })
         },
       })
       set({ status: 'saving', progress: null })
@@ -202,7 +207,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const base = baseName(settings)
       const pad = String(settings.pageCount).length
       const files = []
-      set({ status: 'building', progress: { label: t().app.renderingPages, done: 0, total: settings.pageCount } })
+      set({ status: 'building', progress: { phase: 'renderingPages', done: 0, total: settings.pageCount } })
       for (let page = 1; page <= settings.pageCount; page++) {
         throwIfAborted(signal)
         // Only hand the renderer the frames on this page; it decodes every blob it is given.
@@ -213,7 +218,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         }
         const rendered = await renderPageToBlob(settings, layout, page, onPage, { dpi: PNG_PAGE_DPI, type: 'image/png' })
         files.push({ name: `${base}-p${String(page).padStart(pad, '0')}.png`, blob: rendered.blob })
-        set({ progress: { label: t().app.renderingPages, done: page, total: settings.pageCount } })
+        set({ progress: { phase: 'renderingPages', done: page, total: settings.pageCount } })
       }
       set({ status: 'saving', progress: null })
       const zipName = `${base}-png.zip`
@@ -248,7 +253,7 @@ async function printRun(work: (settings: ProjectSettings, signal: AbortSignal) =
     await work(settings, signal)
   } catch (e) {
     if (isAbort(e) || signal.aborted) useAppStore.setState({ status: 'idle', progress: null })
-    else useAppStore.setState({ status: 'idle', progress: null, pdfError: describeError(e) })
+    else useAppStore.setState({ status: 'idle', progress: null, pdfError: problemOf(e) })
   } finally {
     if (job === own) job = null
   }
@@ -277,10 +282,10 @@ async function extractAllFrames(settings: ProjectSettings, signal: AbortSignal):
   if (!extractor) throw new Error('no video loaded')
   const all = Array.from({ length: settings.frameCount }, (_, i) => i + 1)
   const set = useAppStore.setState
-  set({ status: 'extracting', progress: { label: t().app.extractingFrames, done: 0, total: all.length }, pdfError: null, lastSaved: null, savedKind: null })
+  set({ status: 'extracting', progress: { phase: 'extractingFrames', done: 0, total: all.length }, pdfError: null, lastSaved: null, savedKind: null })
   const got = await extractMissing(extractor, fps, state.frames, all, {
     signal,
-    onProgress: (done, total) => set({ progress: { label: t().app.extractingFrames, done, total } }),
+    onProgress: (done, total) => set({ progress: { phase: 'extractingFrames', done, total } }),
     // Frame by frame, so a cancelled run keeps what it got and the next one starts from there.
     onFrame: (f, blob) => set({ frames: merge(useAppStore.getState().frames, new Map([[f, blob]])) }),
   })
