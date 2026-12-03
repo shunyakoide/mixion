@@ -46,7 +46,7 @@ vi.mock('../src/lib/files', async (importOriginal) => ({
 }))
 
 import { watchAnnouncements } from '../src/app/announcements'
-import { useAppStore } from '../src/app/store'
+import { isPrintBusy, useAppStore } from '../src/app/store'
 import { useAnnouncer } from '../src/components/ui/announce'
 import { en } from '../src/i18n/en'
 
@@ -197,7 +197,18 @@ describe('the saved record', () => {
     ['changing the grid', () => useAppStore.getState().setGrid('4x3')],
   ])('is forgotten after %s', async (_, act) => {
     await saved('pdf')
+    useAppStore.setState({ pdfError: { code: 'loadVideoFirst' } })
     await act()
     expect(useAppStore.getState()).toMatchObject(unsaved)
   })
+})
+
+describe('isPrintBusy', () => {
+  it.each([
+    ['idle', false],
+    ['extracting', true],
+    ['building', true],
+    ['saving', true],
+    ['done', false],
+  ] as const)('%s → %s', (status, busy) => expect(isPrintBusy(status)).toBe(busy))
 })
