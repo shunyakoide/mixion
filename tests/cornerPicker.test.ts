@@ -159,7 +159,7 @@ describe('pointer', () => {
 
   it('ignores buttons other than the main one', async () => {
     const canvas = await renderPicker()
-    fireEvent.pointerDown(canvas, { button: 2, buttons: 2, clientX: 280, clientY: 20, pointerType: 'mouse' })
-    expect(corner(0)).toBeUndefined()
+    fireEvent.pointerDown(canvas, { button: 2, buttons: 2, clientX: 20, clientY: 20, pointerType: 'mouse' })
+    expect(useScanStore.getState().scans[0].corners).toEqual({})
   })
 })
