@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadSampleVideo, runDemo, useDemoStore } from '../../app/demo'
+import { loadSampleOnOpen, runDemo, useDemoStore } from '../../app/demo'
 import { describeDemoStep, describeProblem } from '../../app/describe'
 import { deriveSettings, useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
@@ -27,7 +27,7 @@ export function PrintStep() {
   // ?sample opens the app with the sample clip already loaded.
   useEffect(() => {
     if (file || !new URLSearchParams(location.search).has('sample')) return
-    void loadSampleVideo().catch(() => {})
+    void loadSampleOnOpen().catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

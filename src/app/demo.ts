@@ -38,6 +38,17 @@ export async function loadSampleVideo(signal?: AbortSignal): Promise<void> {
   if (loadError) throw new ProblemError(loadError)
 }
 
+/** The `?sample` load's own stop switch, so a demo started meanwhile cannot replace it; `stopDemo` pulls both. */
+let opening = new AbortController()
+
+/** `?sample`: load the clip on opening; Start over stops it like a demo run. */
+export function loadSampleOnOpen(): Promise<void> {
+  // A remount (Print → Scan → Print, or StrictMode) starts another load; only the newest may finish.
+  opening.abort()
+  const { signal } = (opening = new AbortController())
+  return loadSampleVideo(signal)
+}
+
 /** Render every printed page to an image and import them as scans. Needs a loaded video. */
 async function importPrintedPages(signal: AbortSignal, onProgress?: (label: DemoStep) => void): Promise<void> {
   throwIfAborted(signal)
@@ -100,4 +111,5 @@ export async function runScanWithoutPaper(): Promise<void> {
 /** Stop the running demo where it is; `startOver` calls it before emptying the stores. */
 export function stopDemo(): void {
   run.abort()
+  opening.abort()
 }
