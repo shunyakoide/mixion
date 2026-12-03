@@ -5,12 +5,11 @@ import { pageToScanHomography, reprojectionError, type Homography } from '../dom
 import type { Corner, Point } from '../domain/layout'
 import { layoutFromSettings, settingsFromQr, type ProjectSettings, type QrPayload } from '../domain/settings'
 import { cuttable, mergePrepared, statusFor, type Prepared } from './mergePrepared'
-import { QR_QUICK_PASSES, QR_THOROUGH_PASSES, readPageQr, type QrRead } from '../lib/qrPage'
-import type { QrReadFailure } from '../domain/scan/qrRead'
-import { detectMarkers, detectMarkersBlind, type BlindDetectResult } from '../domain/scan/detectMarkers'
-import { orientationMismatch, quarterTurnsToUpright, rotateQrCorners } from '../domain/scan/orientation'
+import { QR_QUICK_PASSES, type QrRead, type QrReadFailure } from '../domain/scan/qrRead'
+import { readPage, type ReadPageOptions } from '../domain/scan/readPage'
 import { warmUpWarpPool, warpCells } from '../workers/warpPool'
-import { bitmapToRgba, compareNames, isImageFile, loadBitmap, rotateBitmap } from '../lib/image'
+import { openPage } from '../lib/bitmapPage'
+import { compareNames, isImageFile } from '../lib/image'
 import { hashBlob } from '../lib/files'
 import { splitDuplicateFiles, type SkippedDuplicate } from '../domain/scan/duplicates'
 import { stopwatch } from '../lib/timing'
@@ -94,91 +93,16 @@ let generation = 0
 /** Imports run one after another: a drop that lands while a batch is still being read waits for it. */
 let importQueue: Promise<void> = Promise.resolve()
 
-const ALL_CORNERS: Corner[] = [0, 1, 2, 3]
-
-/**
- * Read the QR, turn the image upright when it was scanned sideways, and find the corner markers.
- * `forceTurns` applies a manual rotation instead of the automatic one. Without a readable QR the
- * markers themselves say which way the page is turned and which page it is.
- *
- * The QR is read on a downscaled copy first; the slow full-resolution pass only runs when nothing
- * else can tell us about the page (no settings yet, or no marker decoded either). `quickQr` hands
- * over a downscaled read that was already made while looking for the project settings.
- */
-async function prepareScan(file: File, settings: ProjectSettings | null, options: { forceTurns?: number; autoRotate: boolean; quickQr?: QrRead }): Promise<Prepared> {
+/** Read the page in `file` through `readPage` and hand back what it found, with the image as it ends up. */
+async function prepareScan(file: File, settings: ProjectSettings | null, options: Omit<ReadPageOptions, 'lap'>): Promise<Prepared> {
   const lap = stopwatch(`prepare ${file.name}`)
-  let bitmap = await loadBitmap(file)
+  const opened = await openPage(file)
   lap('decode')
-  let qr: QrRead = options.quickQr ?? readPageQr(bitmap, QR_QUICK_PASSES)
-  lap(options.quickQr ? 'qr cached' : 'qr quick')
-  let thorough = false
-  const readThorough = (current: QrRead): QrRead => {
-    if (current.ok || thorough) return current
-    thorough = true
-    const r = readPageQr(bitmap, QR_THOROUGH_PASSES, current.tried)
-    lap('qr thorough')
-    return r
-  }
-  const layoutFor = () => (settings ? layoutFromSettings(settings) : qr.ok ? layoutFromSettings(settingsFromQr(qr.payload)) : null)
-  // Without settings the QR is the only way to learn the layout, so it is worth the slow pass.
-  if (!layoutFor()) qr = readThorough(qr)
-  const layout = layoutFor()
-
-  let rotation = 0
-  let outFile = file
-  const turn = async (k: number) => {
-    const kk = ((k % 4) + 4) % 4
-    if (kk === 0) return
-    const size = { width: bitmap.width, height: bitmap.height }
-    const rotated = await rotateBitmap(bitmap, kk)
-    bitmap.close()
-    bitmap = await loadBitmap(rotated.blob)
-    outFile = new File([rotated.blob], file.name, { type: rotated.blob.type })
-    rotation = (rotation + kk * 90) % 360
-    lap(`turn ${kk}`)
-    // Carry the QR over by geometry: a second jsQR pass on the re-encoded image can fail and would lose a good read.
-    if (qr.ok) qr = { ...qr, corners: rotateQrCorners(qr.corners, kk, size) }
-  }
-  const autoTurns = options.forceTurns === undefined && options.autoRotate
-  if (options.forceTurns !== undefined) await turn(options.forceTurns)
-  else if (autoTurns && qr.ok) await turn(quarterTurnsToUpright(qr.corners))
-  else if (autoTurns && layout && orientationMismatch(bitmap, layout.pageSize)) await turn(1)
-
-  let detected: Prepared['detected'] = null
-  let markerPage: number | null = null
-  if (layout) {
-    try {
-      let blind: BlindDetectResult | null = null
-      if (!qr.ok) {
-        blind = detectMarkersBlind(bitmapToRgba(bitmap), layout)
-        lap('blind')
-        if (blind.decoded === 0) {
-          // Neither the quick QR pass nor the markers read anything: last resort, the full-resolution QR.
-          qr = readThorough(qr)
-          if (qr.ok && autoTurns) await turn(quarterTurnsToUpright(qr.corners))
-        }
-      }
-      if (qr.ok) {
-        const r = detectMarkers(bitmapToRgba(bitmap), layout, qr.corners)
-        lap('detect')
-        detected = { corners: r.corners, missing: ALL_CORNERS.filter((c) => !r.found.includes(c)) }
-      } else if (blind) {
-        let r = blind
-        if (r.turns !== 0 && options.forceTurns === undefined) {
-          await turn(r.turns)
-          r = detectMarkersBlind(bitmapToRgba(bitmap), layout)
-          lap('blind again')
-        }
-        markerPage = r.page
-        if (r.found.length > 0) detected = { corners: r.corners, missing: ALL_CORNERS.filter((c) => !r.found.includes(c)) }
-      }
-    } catch {
-      detected = null
-    }
-  }
-  const { width, height } = bitmap
-  bitmap.close()
-  return { file: outFile, width, height, qr, detected, markerPage, rotation }
+  const { page, ...read } = await readPage(opened, settings, { ...options, lap })
+  const { width, height } = page
+  page.close()
+  const out = page.blob === file ? file : new File([page.blob], file.name, { type: page.blob.type })
+  return { ...read, file: out, width, height }
 }
 
 export const useScanStore = create<ScanState>((set, get) => ({
@@ -307,9 +231,9 @@ export const useScanStore = create<ScanState>((set, get) => ({
       cutInputs,
       async () => {
         const lap = stopwatch(`apply ${item.name}`)
-        const bitmap = await loadBitmap(item.file)
-        const rgba = bitmapToRgba(bitmap)
-        bitmap.close()
+        const scanned = await openPage(item.file)
+        const rgba = scanned.rgba()
+        scanned.close()
         lap('decode')
         const frames = framesOnPage(page, framesPerPage(settings.grid), settings.frameCount)
         const outWidth = settings.dims.width - (settings.dims.width % 2)
@@ -386,7 +310,7 @@ async function runOnScan<T>(id: string, inputs: RunInputs, work: (item: ScanItem
 }
 
 /** Read the page `id` (QR, orientation, markers), take over what was found, and cut it when that is enough. */
-async function readScan(id: string, options: { forceTurns?: number; autoRotate: boolean; quickQr?: QrRead }): Promise<void> {
+async function readScan(id: string, options: Omit<ReadPageOptions, 'lap'>): Promise<void> {
   const get = useScanStore.getState
   const end = await runOnScan(id, readInputs, (item) => prepareScan(item.file, get().settings, options), (prepared) => takeOver(id, prepared))
   if (end === 'written' && get().scans.find((x) => x.id === id)?.status === 'ready') await get().applyScan(id)
@@ -447,13 +371,13 @@ async function importBatch(files: File[], gen: number): Promise<void> {
     const lap = stopwatch('settings pass')
     for (const file of fresh) {
       try {
-        const bitmap = await loadBitmap(file)
+        const page = await openPage(file)
         if (generation !== gen) {
-          bitmap.close()
+          page.close()
           return
         }
-        const qr = readPageQr(bitmap, QR_QUICK_PASSES)
-        bitmap.close()
+        const qr = page.readQr(QR_QUICK_PASSES)
+        page.close()
         lap(file.name)
         quickQr.set(file, qr)
         if (qr.ok) {

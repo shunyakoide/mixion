@@ -1,9 +1,9 @@
 /**
  * The printed page, scanned and read back, end to end and without a
  * browser: a page is painted from the real layout, QR and marker modules,
- * "scanned" with rotation, margin and ink spread, and then fed through the
- * same pure steps the app runs: QR read → settings → marker detection →
- * homography → warp. Each cut cell must come back as the flat colour that
+ * "scanned" with rotation, margin and ink spread, and then read by the
+ * same `readPage` the app runs (QR, turning upright, markers) before the
+ * homography and the warp. Each cut cell must come back as the flat colour that
  * was printed in it. A real inkjet scan sits beside the synthetic pages.
  *
  * Change the QR payload, the read passes or the marker detector, and this
@@ -16,9 +16,10 @@ import { describe, expect, it } from 'vitest'
 import { applyHomography, pageToScanHomography, type Homography } from '../src/domain/homography'
 import { CORNERS, GRID_PRESETS, type Corner, type Layout, type Point, type Rect } from '../src/domain/layout'
 import { cornersConsistent } from '../src/domain/scan/cornerGeometry'
-import { detectMarkers, detectMarkersBlind, type QrCornersPx } from '../src/domain/scan/detectMarkers'
-import { quarterTurnsToUpright, rotatePoint, rotateQrCorners } from '../src/domain/scan/orientation'
-import { QR_ALL_PASSES, QR_QUICK_PASSES, readQrFromRgba, type QrPass } from '../src/domain/scan/qrRead'
+import { detectMarkers } from '../src/domain/scan/detectMarkers'
+import { quarterTurnsToUpright, rotatePoint } from '../src/domain/scan/orientation'
+import { QR_QUICK_PASSES, QR_THOROUGH_PASSES, readQrFromRgba, type QrPass } from '../src/domain/scan/qrRead'
+import { readPage, type ScanPage } from '../src/domain/scan/readPage'
 import type { RgbaImage } from '../src/domain/scan/rgba'
 import { warpCell } from '../src/domain/scan/warp'
 import { MAX_PAGES, createProjectSettings, encodeQrPayload, layoutFromSettings, settingsFromQr, type ProjectSettings } from '../src/domain/settings'
@@ -81,11 +82,13 @@ function frameColor(f: number): Color {
   return { r: 0.15 + 0.7 * r, g: 0.15 + 0.7 * g, b: 0.15 + 0.7 * b }
 }
 
-function paintPrintedPage(settings: ProjectSettings, layout: Layout, page: number, pxPerMm: number, options: { hideQr?: boolean } = {}): RgbaImage {
+function paintPrintedPage(settings: ProjectSettings, layout: Layout, page: number, pxPerMm: number, options: { hideQr?: boolean; hideMarkers?: boolean } = {}): RgbaImage {
   const painter = new RasterPainter(layout.pageSize.w, layout.pageSize.h, pxPerMm)
   paintPage(painter, buildPageSpec<Color>(settings, layout, page, frameColor))
   // A doodle over the code, as happens: the reader then has only the markers.
   if (options.hideQr) painter.fillRect({ x: layout.qrRect.x - 3, y: layout.qrRect.y - 3, w: layout.qrRect.w + 6, h: layout.qrRect.h + 6 }, { r: 0.75, g: 0.25, b: 0.25 })
+  // Markers lost to a trim or a fold: nothing for the blind search to decode.
+  if (options.hideMarkers) for (const m of layout.markers) painter.fillRect(m.clearRect, { r: 1, g: 1, b: 1 })
   return painter.pixels
 }
 
@@ -253,22 +256,44 @@ function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
-/**
- * The app's path from a scan to cut frames, minus the store: read the QR,
- * rebuild the settings from it, find the markers next to where the QR says
- * they are, solve the homography and cut every cell.
- */
-function cutPage(scan: RgbaImage, passes: QrPass[] = QR_ALL_PASSES) {
-  const qr = readQrFromRgba(scan, passes)
-  if (!qr.ok) throw new Error(`QR not read: ${qr.failure.kind}`)
-  const settings = settingsFromQr(qr.payload)
-  const layout = layoutFromSettings(settings)
-  const detected = detectMarkers(scan, layout, qr.corners)
-  if (detected.found.length !== 4) throw new Error(`markers found: ${detected.found.join(',')}`)
-  const corners = detected.corners as Record<Corner, Point>
-  const h = pageToScanHomography(layout, corners)
-  const cells = layout.cells.map((cell) => warpCell(scan, h, { cropRect: cell.cropRect, outWidth: 96, outHeight: 54 }))
-  return { qr, settings, layout, corners, h, cells }
+/** The test side of `ScanPage`: RGBA pixels as they are, turned with `rotateRgba`. */
+interface RgbaPage extends ScanPage<RgbaPage> {
+  /** What the reader asked of the page, in order: the QR passes it read with, and the turns it made. */
+  readonly calls: (QrPass[] | number)[]
+}
+
+/** A page of `image`; `failQuick` makes the quick QR passes find nothing, as on a page they cannot read. */
+function rgbaPage(image: RgbaImage, options: { failQuick?: boolean } = {}, calls: (QrPass[] | number)[] = []): RgbaPage {
+  return {
+    width: image.width,
+    height: image.height,
+    calls,
+    rgba: () => image,
+    readQr: (asked, tried) => {
+      calls.push(asked)
+      if (options.failQuick && asked === QR_QUICK_PASSES) return { ok: false, failure: { kind: 'noQr' }, text: null, tried: [] }
+      return readQrFromRgba(image, asked, tried)
+    },
+    turn: async (k) => {
+      calls.push(k)
+      return rgbaPage(rotateRgba(image, k), options, calls)
+    },
+    close: () => {},
+  }
+}
+
+/** The app's path from a scan to cut frames, minus the store: `readPage`, then the homography and every cell cut. */
+async function cutPage(page: RgbaPage, settings: ProjectSettings | null = null) {
+  const read = await readPage(page, settings, { autoRotate: true })
+  const known = settings ?? (read.qr.ok ? settingsFromQr(read.qr.payload) : null)
+  if (!known) throw new Error('QR not read and no settings')
+  const layout = layoutFromSettings(known)
+  const corners = read.detected?.corners ?? {}
+  if (read.detected?.missing.length !== 0) throw new Error(`markers found: ${Object.keys(corners).join(',')}`)
+  const image = read.page.rgba()
+  const h = pageToScanHomography(layout, corners as Record<Corner, Point>)
+  const cells = layout.cells.map((cell) => warpCell(image, h, { cropRect: cell.cropRect, outWidth: 96, outHeight: 54 }))
+  return { ...read, layout, corners: corners as Record<Corner, Point>, h, cells }
 }
 
 const settings = createProjectSettings({ projectId: 'k7Qz', fps: 8, grid: GRID_PRESETS['4x3'], dims: { width: 1920, height: 1080 }, duration: 5 })
@@ -285,14 +310,15 @@ describe('a painted page, scanned and read back', () => {
     { name: 'turned 3° with a margin at 300 dpi', dpi: 300, rotateDeg: 3, paddingMm: 8 },
     { name: 'turned -2.5° at 200 dpi', dpi: 200, rotateDeg: -2.5, paddingMm: 5 },
     { name: 'a phone-sized 150 dpi capture', dpi: 150, rotateDeg: 1.5, paddingMm: 10 },
-  ])('$name: QR → settings → markers → homography → every cell', ({ dpi, rotateDeg, paddingMm }) => {
+  ])('$name: QR → settings → markers → homography → every cell', async ({ dpi, rotateDeg, paddingMm }) => {
     const scan = scanPage(painted, PAINT_PX_PER_MM, layout, { dpi, rotateDeg, paddingMm })
     const pxPerMm = dpi / 25.4
-    const { qr, settings: read, corners, h, cells } = cutPage(scan.image)
+    const { qr, rotation, corners, h, cells } = await cutPage(rgbaPage(scan.image))
+    if (!qr.ok) throw new Error('QR not read')
 
-    expect(read).toEqual(settings)
+    expect(settingsFromQr(qr.payload)).toEqual(settings)
     expect(qr.payload.pg).toBe(page)
-    expect(quarterTurnsToUpright(qr.corners)).toBe(0)
+    expect(rotation).toBe(0)
     // Each marker is found within half a millimetre of where it was printed.
     for (const m of layout.markers) expect(distance(corners[m.corner], scan.toPx(m.center))).toBeLessThan(0.5 * pxPerMm)
     expect(cornersConsistent(corners)).toBe(true)
@@ -302,46 +328,68 @@ describe('a painted page, scanned and read back', () => {
     cells.forEach((cut, i) => expectColor(meanInner(cut), frameColor(frames[i])))
   })
 
-  it('a page scanned sideways or upside down is turned by the QR and then read', () => {
-    for (const turned of [1, 2, 3] as const) {
-      const scan = scanPage(painted, PAINT_PX_PER_MM, layout, { dpi: 200, rotateDeg: turned * 90, paddingMm: 4 })
-      const first = readQrFromRgba(scan.image, QR_QUICK_PASSES)
-      if (!first.ok) throw new Error(`QR not read on a page turned ${turned * 90}°`)
-      const k = quarterTurnsToUpright(first.corners)
-      expect(k).toBe((4 - turned) % 4)
-      // The store rotates the bitmap and carries the QR corners over by geometry instead of reading again.
-      const upright = rotateRgba(scan.image, k)
-      const corners: QrCornersPx = rotateQrCorners(first.corners, k, scan.image)
-      const detected = detectMarkers(upright, layout, corners)
-      expect(detected.found).toEqual([...CORNERS])
-      const h = pageToScanHomography(layout, detected.corners as Record<Corner, Point>)
-      const cut = warpCell(upright, h, { cropRect: layout.cells[5].cropRect, outWidth: 96, outHeight: 54 })
-      expectColor(meanInner(cut), frameColor(frames[5]))
-      // rotatePoint agrees with the pixels: a marker printed at a known place is where it says.
-      const m = layout.markers[0]
-      expect(distance(rotatePoint(scan.toPx(m.center), k, scan.image), detected.corners[m.corner] as Point)).toBeLessThan(0.5 * (200 / 25.4))
-    }
+  it.each([1, 2, 3])('a page scanned %i quarter turn(s) clockwise is turned upright by its QR and cut', async (turned) => {
+    const scan = scanPage(painted, PAINT_PX_PER_MM, layout, { dpi: 200, rotateDeg: turned * 90, paddingMm: 4 })
+    const scanned = rgbaPage(scan.image)
+    const { qr, rotation, corners, cells } = await cutPage(scanned)
+    expect(qr.ok && qr.payload.pg).toBe(page)
+    expect(rotation).toBe(((4 - turned) % 4) * 90)
+    // The quick read was enough, and one turn by the QR's corners: no thorough pass on a clean page.
+    expect(scanned.calls).toEqual([QR_QUICK_PASSES, (4 - turned) % 4])
+    // Each marker is where it was printed, carried through the turn.
+    const k = rotation / 90
+    for (const m of layout.markers) expect(distance(rotatePoint(scan.toPx(m.center), k, scan.image), corners[m.corner])).toBeLessThan(0.5 * (200 / 25.4))
+    cells.forEach((cut, i) => expectColor(meanInner(cut), frameColor(frames[i])))
   })
 
-  it('a doodle over the QR leaves the markers to name the page and its orientation', () => {
+  it.each([
+    // Upright: the markers only name the page.
+    { turned: 0, calls: [QR_QUICK_PASSES] },
+    // Sideways, the page is first turned to match the printed page's shape, then the markers turn it the rest of the way.
+    { turned: 1, calls: [QR_QUICK_PASSES, 1, 2] },
+    { turned: 2, calls: [QR_QUICK_PASSES, 2] },
+    { turned: 3, calls: [QR_QUICK_PASSES, 1] },
+  ])('a doodle over the QR, $turned quarter turn(s): the markers name the page and turn it upright', async ({ turned, calls }) => {
+    const hidden = paintPrintedPage(settings, layout, page, PAINT_PX_PER_MM, { hideQr: true })
+    const scan = scanPage(hidden, PAINT_PX_PER_MM, layout, { dpi: 200, rotateDeg: turned * 90 })
+    const scanned = rgbaPage(scan.image)
+    const { qr, markerPage, rotation, cells } = await cutPage(scanned, settings)
+    expect(qr.ok).toBe(false)
+    expect(markerPage).toBe(page)
+    expect(rotation).toBe(((4 - turned) % 4) * 90)
+    // The markers were decoded, so the thorough QR passes were not needed.
+    expect(scanned.calls).toEqual(calls)
+    cells.forEach((cut, i) => expectColor(meanInner(cut), frameColor(frames[i])))
+  })
+
+  it('a page whose markers decode nothing and whose QR the quick passes miss is read by the thorough passes, then turned by its QR', async () => {
+    const bare = paintPrintedPage(settings, layout, page, PAINT_PX_PER_MM, { hideMarkers: true })
+    const scan = scanPage(bare, PAINT_PX_PER_MM, layout, { dpi: 200, rotateDeg: 180 })
+    const scanned = rgbaPage(scan.image, { failQuick: true })
+    const read = await readPage(scanned, settings, { autoRotate: true })
+    expect(scanned.calls).toEqual([QR_QUICK_PASSES, QR_THOROUGH_PASSES, 2])
+    if (!read.qr.ok) throw new Error('QR not read')
+    expect(read.qr.payload.pg).toBe(page)
+    expect(read.rotation).toBe(180)
+    expect(quarterTurnsToUpright(read.qr.corners)).toBe(0)
+    // The markers were then looked for where the QR says they are, not blind.
+    expect(read.markerPage).toBeNull()
+    expect(read.detected).not.toBeNull()
+  })
+
+  it('a turn by hand is taken as given, even when the markers would turn the page back', async () => {
     const hidden = paintPrintedPage(settings, layout, page, PAINT_PX_PER_MM, { hideQr: true })
     const scan = scanPage(hidden, PAINT_PX_PER_MM, layout, { dpi: 200 })
-    const qr = readQrFromRgba(scan.image, QR_ALL_PASSES)
-    expect(qr.ok).toBe(false)
-    const blind = detectMarkersBlind(scan.image, layout)
-    expect(blind.page).toBe(page)
-    expect(blind.turns).toBe(0)
-    expect(blind.decoded).toBeGreaterThanOrEqual(3)
-    expect(blind.found).toEqual([...CORNERS])
-    // Upside down: the markers say so.
-    const flipped = detectMarkersBlind(rotateRgba(scan.image, 2), layout)
-    expect(flipped.page).toBe(page)
-    expect(flipped.turns).toBe(2)
+    const scanned = rgbaPage(scan.image)
+    const read = await readPage(scanned, settings, { forceTurns: 1, autoRotate: false })
+    expect(scanned.calls).toEqual([QR_QUICK_PASSES, 1])
+    expect(read.rotation).toBe(90)
+    expect(read.page.width).toBe(scan.image.height)
   })
 })
 
 describe('ink spread', () => {
-  it('both quick passes read a 300 dpi page whose modules have grown by a pixel', () => {
+  it('both quick passes read a 300 dpi page whose modules have grown by a pixel', async () => {
     // A v2 code at 300 dpi has 7.5 px per module, so a pixel of spread is mild; the real inkjet page below is
     // the case where only the thinned pass gets through. Both passes must keep reading this one.
     const painted = spreadInk(paintPrintedPage(settings, layout, 2, PAINT_PX_PER_MM))
@@ -349,7 +397,9 @@ describe('ink spread', () => {
     expect(readQrFromRgba(scan.image, [{ width: 1600 }]).ok).toBe(true)
     expect(readQrFromRgba(scan.image, [{ width: 1600, thin: true }]).ok).toBe(true)
     // And the page still cuts: spread does not move the markers' centres.
-    const { cells } = cutPage(scan.image, QR_QUICK_PASSES)
+    const scanned = rgbaPage(scan.image)
+    const { cells } = await cutPage(scanned)
+    expect(scanned.calls).toEqual([QR_QUICK_PASSES])
     expectColor(meanInner(cells[0]), frameColor(13))
   })
 
@@ -381,26 +431,28 @@ describe('a real inkjet scan', () => {
     expect(thinned.payload).toMatchObject({ v: 1, p: 'yAEj', pg: 1, of: 4, n: 40, fps: 8, g: '4x3' })
   })
 
-  it('comes upright from its QR, and its markers sit where the QR predicts', () => {
-    const qr = readQrFromRgba(scan, QR_QUICK_PASSES)
-    if (!qr.ok) throw new Error('QR not read')
-    const k = quarterTurnsToUpright(qr.corners)
+  it('comes upright from its QR, and its markers sit where the QR predicts', async () => {
+    const scanned = rgbaPage(scan)
+    const read = await readPage(scanned, null, { autoRotate: true })
+    if (!read.qr.ok) throw new Error('QR not read')
+    // The quick passes, the thinned one among them, are enough; nothing slower runs before the turn.
+    expect(scanned.calls).toEqual([QR_QUICK_PASSES, 3])
     // Top edge on the right: three clockwise quarter turns (one anticlockwise) bring it upright.
-    expect(k).toBe(3)
-    const upright = rotateRgba(scan, k)
-    const corners = rotateQrCorners(qr.corners, k, scan)
-    const real = layoutFromSettings(settingsFromQr(qr.payload))
-    const detected = detectMarkers(upright, real, corners)
-    expect(detected.found).toEqual([...CORNERS])
-    const found = detected.corners as Record<Corner, Point>
+    expect(read.rotation).toBe(270)
+    expect(read.detected?.missing).toEqual([])
+    const found = read.detected!.corners as Record<Corner, Point>
     expect(cornersConsistent(found)).toBe(true)
+    const real = layoutFromSettings(settingsFromQr(read.qr.payload))
+    const upright = read.page.rgba()
     // The similarity from a 16 mm code, extrapolated to the page corners, is off by up to 5.6 mm on this page;
     // the search window is 15 mm. A tighter geometric check for auto-apply has to live with that.
+    const detected = detectMarkers(upright, real, read.qr.corners)
     const offMm = CORNERS.map((c) => distance(found[c], detected.predicted[c]) / detected.pxPerMm)
     expect(Math.max(...offMm), `marker offsets in mm: ${offMm.map((v) => v.toFixed(1)).join(', ')}`).toBeLessThan(8)
     // Four markers make a homography that puts the QR back where it is printed.
     const h: Homography = pageToScanHomography(real, found)
     const qrCentre = { x: real.qrRect.x + real.qrRect.w / 2, y: real.qrRect.y + real.qrRect.h / 2 }
+    const corners = read.qr.corners
     const seen = { x: (corners.topLeft.x + corners.bottomRight.x) / 2, y: (corners.topLeft.y + corners.bottomRight.y) / 2 }
     expect(distance(applyHomography(h, qrCentre), seen)).toBeLessThan(1.5 * detected.pxPerMm)
   })
