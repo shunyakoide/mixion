@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadSampleVideo, runDemo, useDemoStore } from '../../app/demo'
 import { deriveSettings, useAppStore } from '../../app/store'
 import { Button } from '../../components/ui/Button'
@@ -17,6 +17,8 @@ export function PrintStep() {
   const busy = status === 'extracting' || status === 'building' || status === 'saving'
   /** The save button that started the running save: Cancel disappears once pressed, so focus goes back here. */
   const startedBy = useRef<HTMLButtonElement | null>(null)
+  /** The sample loads a video part way through: keep this screen, and the pressed button with its focus, until the demo moves on to Scan. */
+  const [demoStarted, setDemoStarted] = useState(false)
 
   // ?sample opens the app with the sample clip already loaded.
   useEffect(() => {
@@ -25,7 +27,7 @@ export function PrintStep() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (!file) {
+  if (!file || demoStarted) {
     return (
       <div className="mx-auto max-w-2xl pt-4 sm:pt-8">
         <h1 className="text-[32px] font-semibold leading-9 tracking-[-0.03em]">{t.print.title}</h1>
@@ -44,7 +46,7 @@ export function PrintStep() {
           <div className="flex flex-col rounded-[20px] bg-surface p-5">
             <div className="text-[15px] font-semibold">{t.print.tryTitle}</div>
             <div className="mt-1 flex-1 text-sm leading-[22px] text-ink-2">{t.print.tryBody}</div>
-            <Button variant="secondary" className="mt-4 self-start" onClick={() => void runDemo()} aria-disabled={demo.running}>
+            <Button variant="secondary" className="mt-4 self-start" onClick={() => { if (demo.running) return; setDemoStarted(true); void runDemo().finally(() => setDemoStarted(false)) }} aria-disabled={demo.running}>
               {demo.running ? (
                 <>
                   <Spinner /> {demo.label}
