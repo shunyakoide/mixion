@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /** The three progress bars are named and carry their values, and Cancel puts focus back on the button that started the work (SHU-284). */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAnimateStore, type ResolvedFrames } from '../src/app/animateStore'
@@ -26,6 +26,11 @@ describe('ProgressBar', () => {
     const bar = screen.getByRole('progressbar', { name: 'Saving' })
     expect(values(bar)).toEqual(['0', '3', '4'])
     expect(fill(bar)).toBe('75%')
+  })
+
+  it('must be named', () => {
+    // @ts-expect-error: a bar without aria-label or aria-labelledby does not type-check.
+    expect(() => createElement(ProgressBar, { value: 1, max: 2 })).not.toThrow()
   })
 
   it('stays a valid empty bar when there is nothing to count yet', () => {
@@ -75,5 +80,21 @@ describe('Print save', () => {
     fireEvent.click(cancel)
     expect(screen.queryByRole('progressbar')).toBeNull()
     expect(document.activeElement?.id).toBe('create-pdf')
+  })
+
+  it('returns focus to the PNG link when the PNG run it started is cancelled', () => {
+    useAppStore.setState({
+      file: new File([], 'clip.mp4'),
+      info: { width: 1920, height: 1080, duration: 3, fps: 24, hasAudio: false } as never,
+      status: 'idle',
+      progress: null,
+      createPngPages: async () => useAppStore.setState({ status: 'building', progress: { phase: 'renderingPages', done: 0, total: 2 } }),
+      cancelPrint: () => useAppStore.setState({ status: 'idle', progress: null }),
+    })
+    render(createElement(PrintStep))
+    const png = screen.getByRole('button', { name: 'Drawing digitally? Save the pages as PNG instead' })
+    act(() => fireEvent.click(png))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(document.activeElement).toBe(png)
   })
 })
