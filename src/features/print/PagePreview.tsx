@@ -24,7 +24,7 @@ export function PagePreview() {
   return (
     <div className="rounded-3xl bg-surface p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-[13px] font-semibold tracking-[0.02em]">{t.print.preview}</span>
+        <h2 className="text-[13px] font-semibold tracking-[0.02em]">{t.print.preview}</h2>
         <span className="font-mono text-xs text-ink-2">{t.print.previewMeta(settings.pageCount, layout.orientation === 'landscape', settings.fps, gridKey.replace('x', '×'))}</span>
       </div>
       <ol className="grid gap-6 grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))]">
@@ -129,9 +129,9 @@ function PageCard({ settings, layout, page }: { settings: ProjectSettings; layou
   return (
     <>
       <div ref={wrapRef} className="relative">
-        <canvas ref={canvasRef} className="block max-w-full rounded-md bg-white shadow-page" style={{ width, height }} />
+        <canvas ref={canvasRef} role="img" aria-label={t.print.pageImage(page, pageFrames[0], pageFrames[pageFrames.length - 1])} className="block max-w-full rounded-md bg-white shadow-page" style={{ width, height }} />
         {visible && missing && (
-          <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center px-4" aria-live="polite">
+          <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center px-4">
             {frameError ? (
               <span className="rounded-full bg-danger px-3 py-1 text-center text-xs text-white">{frameError}</span>
             ) : (

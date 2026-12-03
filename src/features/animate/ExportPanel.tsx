@@ -1,20 +1,25 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { useAnimateStore, videoFileName, type ExportKind, type ResolvedFrames } from '../../app/animateStore'
+import { useEffect, useId, useState, type ReactNode } from 'react'
+import { describeExportNote, useAnimateStore, videoFileName, type ExportKind, type ResolvedFrames } from '../../app/animateStore'
 import { useExportStore } from '../../app/exportStore'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { gifWidthOptions, MP4_QUALITIES, mp4Bitrate, outputDims, resolveGifWidth, resolveSize, sizeOptionsFor } from '../../domain/exportOptions'
 import type { ProjectSettings } from '../../domain/settings'
-import { describeAudioNote, useT } from '../../i18n'
+import { useT } from '../../i18n'
 
 function OptionRow({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+  const id = useId()
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13px] font-semibold tracking-[0.02em]">{label}</span>
+        <h2 id={id} className="text-[13px] font-semibold tracking-[0.02em]">
+          {label}
+        </h2>
         {note && <span className="font-mono text-xs text-ink-3">{note}</span>}
       </div>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
+      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1.5">
+        {children}
+      </div>
     </div>
   )
 }
@@ -46,12 +51,7 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
   const run = (kind: ExportKind) => {
     if (resolved) void exportVideo(kind, { settings, frames: resolved.frames, size, dims, bitrate, gifWidth, withAudio: audioOn })
   }
-  const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)
-  const noteText = !note
-    ? null
-    : note.kind === 'gif'
-      ? t.animate.savedGif(mb(note.bytes))
-      : t.animate.savedMp4(mb(note.bytes), note.audioCopied ? t.common.withAudio : note.audioNote ? describeAudioNote(note.audioNote, t) : null)
+  const noteText = note ? describeExportNote(note, t) : null
 
   const locked = busy !== null
 
@@ -85,12 +85,13 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
           {t.animate.includeAudio}
         </span>
         <span className="flex items-center gap-2 text-xs text-ink-3">
-          {!audioAvailable && <span>{t.animate.needsOriginal}</span>}
+          {!audioAvailable && <span id="audio-needs-original">{t.animate.needsOriginal}</span>}
           <button
             type="button"
             role="switch"
             aria-checked={audioOn}
             aria-labelledby="audio-label"
+            aria-describedby={audioAvailable ? undefined : 'audio-needs-original'}
             disabled={!audioAvailable}
             onClick={() => setWithAudio((v) => !v)}
             className={['relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 disabled:cursor-not-allowed', audioOn ? 'bg-ink' : 'bg-rule-3'].join(' ')}
@@ -113,13 +114,26 @@ export function ExportPanel({ settings, resolved }: { settings: ProjectSettings;
         )}
       </Button>
       {busy ? (
-        <button
-          type="button"
-          onClick={cancelExport}
-          className="self-center py-1 text-center text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink"
-        >
-          {t.common.cancel}
-        </button>
+        <div className="flex items-center gap-3">
+          <div
+            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule-3"
+            role="progressbar"
+            aria-label={t.animate.exporting(busy.kind.toUpperCase())}
+            aria-valuemin={0}
+            aria-valuenow={busy.done}
+            aria-valuemax={busy.total}
+          >
+            <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${(100 * busy.done) / Math.max(1, busy.total)}%` }} />
+          </div>
+          <button
+            type="button"
+            // Cancel disappears once pressed: put focus back on the export button it stopped.
+            onClick={() => { cancelExport(); document.getElementById(`export-${busy.kind}`)?.focus() }}
+            className="shrink-0 text-[13px] leading-[18px] text-ink-2 underline underline-offset-2 hover:text-ink"
+          >
+            {t.common.cancel}
+          </button>
+        </div>
       ) : (
         <p className="text-center font-mono text-xs text-ink-3">{videoFileName(settings, size, 'mp4')}</p>
       )}

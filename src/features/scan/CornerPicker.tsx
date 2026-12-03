@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { MarkerGlyph } from './MarkerGlyph'
 import { cornerFromPosition, cornerKey, cornersConsistent, expectedCorner } from '../../domain/scan/cornerGeometry'
 import { checkOrientation } from '../../domain/scan/orientation'
-import { useScanStore, type QrNote, type ScanItem } from '../../app/scanStore'
+import { describeQrNote, useScanStore, type ScanItem } from '../../app/scanStore'
 import { cuttable } from '../../app/mergePrepared'
 import { Check, RotateCw, X } from '../../components/ui/icons'
 import { Button } from '../../components/ui/Button'
@@ -10,21 +10,8 @@ import { pageToScanHomography, projectRect, type Homography } from '../../domain
 import { CORNERS, type Corner, type Layout, type Point } from '../../domain/layout'
 import { framesOnPage, framesPerPage } from '../../domain/frameMap'
 import type { ProjectSettings } from '../../domain/settings'
-import { useT, type Dict } from '../../i18n'
+import { useT } from '../../i18n'
 import { pageDuplicates } from '../../domain/scan/duplicates'
-
-function qrNoteText(note: QrNote, t: Dict): string {
-  switch (note.kind) {
-    case 'noQr':
-      return t.scan.errNoQr
-    case 'notMixion':
-      return t.scan.errNotMixionQr(note.detail)
-    case 'otherProject':
-      return t.scan.errOtherProject(note.projectId)
-    case 'otherPrint':
-      return t.scan.errOtherPrint
-  }
-}
 
 const HIT_RADIUS = { mouse: 14, touch: 28 }
 /** Corner handles and marker outlines: orange so they stand apart from the black-and-white markers and the green frame boxes. */
@@ -318,9 +305,9 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           </select>
           {scan.pageSource === 'qr' && <span className="font-mono text-xs text-ink-3">QR</span>}
           {scan.pageSource === 'marker' && <span className="font-mono text-xs text-ink-3">{t.scan.markerSource}</span>}
-          {scan.pageSource === 'order' && <span className="text-xs text-warn">{t.scan.orderSource}</span>}
+          {scan.pageSource === 'order' && <span className="text-xs text-warn-ink">{t.scan.orderSource}</span>}
         </label>
-        {scan.qrNote && <span className={['text-xs', scan.pageSource === 'marker' ? 'text-ink-3' : 'text-warn'].join(' ')}>{qrNoteText(scan.qrNote, t)}</span>}
+        {scan.qrNote && <span className={['text-xs', scan.pageSource === 'marker' ? 'text-ink-3' : 'text-warn-ink'].join(' ')}>{describeQrNote(scan.qrNote, t)}</span>}
         {(scan.qrNote?.kind === 'otherProject' || scan.qrNote?.kind === 'otherPrint') && (
           <button
             type="button"
@@ -349,7 +336,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
 
       {duplicate && (
         <div className="flex items-center gap-3 rounded-[14px] bg-warn/10 px-3.5 py-2.5 text-[13px] text-ink" role="status">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn font-mono text-xs font-semibold text-white">!</span>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn-ink font-mono text-xs font-semibold text-white">!</span>
           <span className="min-w-0 flex-1">{t.scan.duplicatePageNote(duplicate.page, duplicate.others.join(', '))}</span>
           <span className={['shrink-0 rounded-full px-2.5 py-1 text-xs font-medium', duplicate.inUse ? 'bg-ink text-white' : 'bg-white text-ink-2'].join(' ')}>
             {duplicate.inUse ? t.scan.duplicateInUse : t.scan.duplicateUnused}
@@ -360,7 +347,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
       <div className="flex flex-wrap items-center gap-3 rounded-[14px] bg-ink px-3.5 py-3 text-sm text-white" aria-live="polite">
         {orientation.kind !== 'ok' ? (
           <>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn font-mono text-xs font-semibold">!</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn-ink font-mono text-xs font-semibold">!</span>
             <span className="min-w-0 flex-1">
               {orientation.kind === 'qr_misplaced' ? t.scan.qrMisplaced(t.scan.corners[orientation.expected]) : t.scan.aspectMismatch}
             </span>
@@ -381,7 +368,7 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           </>
         ) : complete && scan.page === null ? (
           <>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn font-mono text-xs font-semibold">!</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warn-ink font-mono text-xs font-semibold">!</span>
             <span className="min-w-0 flex-1">{t.scan.choosePage}</span>
           </>
         ) : complete && scan.status === 'applied' ? (
@@ -436,7 +423,8 @@ export function CornerPicker({ scan, settings, layout }: Props) {
           style={{ height: cssHeight }}
         />
         {loaded && (
-          <div role="group" aria-label={t.scan.cornerGroup}>
+          // application, not group: in a screen reader's browse mode the arrow keys move its cursor and never reach the handles.
+          <div role="application" aria-label={t.scan.cornerGroup}>
             {CORNERS.map((c) => {
               const p = handlePoint(c)
               return (

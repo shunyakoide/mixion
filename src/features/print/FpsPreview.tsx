@@ -38,20 +38,19 @@ export function FpsPreview({ settings }: { settings: ProjectSettings }) {
     return { frames: out }
   }, [frames, frameCount])
   const loaded = resolved.frames.length
-  const autoPlay = useMemo(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
 
   return (
     <div className="rounded-3xl bg-surface p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-[13px] font-semibold tracking-[0.02em]">{t.print.motionPreview}</span>
-        <span className="font-mono text-xs text-ink-2" aria-live="polite">
+        <h2 className="text-[13px] font-semibold tracking-[0.02em]">{t.print.motionPreview}</h2>
+        <span className="font-mono text-xs text-ink-2">
           {loaded < frameCount ? t.print.motionLoading(loaded, frameCount) : t.print.motionMeta(frameCount, fps, (frameCount / fps).toFixed(1))}
         </span>
       </div>
       {/* Capped so a 16:9 box stays under ~280px tall and the pages below stay in view. */}
       <div className="mx-auto max-w-[500px]">
         {loaded > 0 ? (
-          <Player settings={settings} resolved={resolved} autoPlay={autoPlay} />
+          <Player settings={settings} resolved={resolved} />
         ) : (
           <div className="flex aspect-video items-center justify-center rounded-[20px] bg-rule-3 px-4 text-center text-xs">
             {frameError ? (
