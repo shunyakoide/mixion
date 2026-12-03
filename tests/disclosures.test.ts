@@ -69,4 +69,14 @@ describe('Scan settings pill', () => {
       expect(document.activeElement).toBe(change)
     })
   }
+
+  it('closes the form when Clear empties the settings, so entering them again shows the pill closed', () => {
+    useScanStore.setState({ settings })
+    render(createElement(SettingsBar))
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use these settings' }))
+    expect(screen.getByRole('button', { name: 'Change' }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Use these settings' })).toBeNull()
+  })
 })

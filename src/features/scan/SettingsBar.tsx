@@ -35,7 +35,7 @@ export function SettingsBar() {
           {t.scan.change}
         </button>
       </div>
-      {open && <ManualForm id={formId} initial={settings} onSubmit={(s) => { setManualSettings(s); close() }} onCancel={close} onClear={scans.length === 0 ? clearSettings : undefined} />}
+      {open && <ManualForm id={formId} initial={settings} onSubmit={(s) => { setManualSettings(s); close() }} onCancel={close} onClear={scans.length === 0 ? () => { clearSettings(); setOpen(false) } : undefined} />}
     </>
   )
 }
