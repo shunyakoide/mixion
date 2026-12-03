@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useScanStore, type ScanItem } from '../../app/scanStore'
 import { Upload, X } from '../../components/ui/icons'
 import { framesPerPage } from '../../domain/frameMap'
@@ -114,7 +115,20 @@ export function ScanList() {
               <button
                 type="button"
                 aria-label={t.scan.remove}
-                onClick={() => removeScan(s.id)}
+                onClick={(e) => {
+                  // Move focus before the row goes, so it lands on the next row (or the one above, or Add scans) instead of the page body.
+                  const row = e.currentTarget.closest('li')
+                  const neighbour = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector('button') ?? document.getElementById('import-scans')
+                  neighbour?.focus()
+                  flushSync(() => removeScan(s.id))
+                  // Focus is lost when Add scans is disabled (importing) or gone with the list (no project, last page); fall back to the heading.
+                  if (document.activeElement && document.activeElement !== document.body) return
+                  const heading = document.querySelector<HTMLElement>('main h1')
+                  if (heading) {
+                    heading.tabIndex = -1
+                    heading.focus()
+                  }
+                }}
                 className={['absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full opacity-50 transition-opacity hover:opacity-100', active ? 'text-white' : 'text-ink'].join(' ')}
               >
                 <X size={14} />
