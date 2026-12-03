@@ -55,7 +55,7 @@ interface OutputFrame {
   scanId?: string
 }
 
-interface ScanState {
+export interface ScanState {
   settings: ProjectSettings | null
   settingsSource: 'qr' | 'manual' | null
   scans: ScanItem[]

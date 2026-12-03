@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
 import { Steps } from './app/Steps'
 import { Unsupported } from './app/Unsupported'
-import { useAppStore } from './app/store'
+import { useAppStore, type Step } from './app/store'
 import { useStartOver } from './app/useStartOver'
 import { useUnloadGuard } from './app/useUnloadGuard'
 import { LanguageToggle } from './i18n/LanguageToggle'
@@ -21,11 +21,14 @@ const REPO_URL = 'https://github.com/shunyakoide/mixion'
 /** The first screen keeps the title in index.html, which says what Mixion is; the later steps say where you are. */
 const HOME_TITLE = document.title
 
+const STEP_SCREENS: Record<Step, ComponentType> = { print: PrintStep, scan: ScanStep, animate: AnimateStep }
+
 export default function App() {
   const step = useAppStore((s) => s.step)
   const t = useT()
   const goHome = useStartOver()
   const missing = useMemo(() => missingFeatures(), [])
+  const Screen = STEP_SCREENS[step]
   useUnloadGuard()
   useEffect(() => {
     document.title = step === 'print' ? HOME_TITLE : `${t.steps[step]} — Mixion`
@@ -63,7 +66,7 @@ export default function App() {
         </div>
       </header>
       <main className="mx-auto max-w-[1280px] px-4 pb-16 pt-7 sm:px-6 sm:pt-9">
-        {missing.length > 0 ? <Unsupported missing={missing} /> : step === 'print' ? <PrintStep /> : step === 'scan' ? <ScanStep /> : <AnimateStep />}
+        {missing.length > 0 ? <Unsupported missing={missing} /> : <Screen />}
       </main>
       <Announcer />
       {/* On phones the header has no room for the link without hiding the current step's label, so it moves down here. */}

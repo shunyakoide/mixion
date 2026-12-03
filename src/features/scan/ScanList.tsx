@@ -7,7 +7,7 @@ import { focusMainHeading } from '../../components/ui/focusHeading'
 import { Upload, X } from '../../components/ui/icons'
 import { framesPerPage } from '../../domain/frameMap'
 import { useT } from '../../i18n'
-import { pageDuplicates } from '../../domain/scan/duplicates'
+import { pageDuplicates, type PageDuplicate } from '../../domain/scan/duplicates'
 import { useFileDrop } from '../shared/useFileDrop'
 
 const DOT: Record<ScanItem['status'], string> = {
@@ -18,6 +18,13 @@ const DOT: Record<ScanItem['status'], string> = {
   applying: 'bg-ink',
   applied: 'bg-ok',
   error: 'bg-danger',
+}
+
+/** The status dot: white on the open row, the warning color on a duplicate whose frames are not used, else the status's color. */
+function dotColor(status: ScanItem['status'], active: boolean, dup: PageDuplicate | undefined): string {
+  if (active) return 'bg-white'
+  if (dup && !dup.inUse) return 'bg-warn-ink'
+  return DOT[status]
 }
 
 /** Page order first (unknown pages last), import order within ties, so the list reads like the animation. */
@@ -101,7 +108,7 @@ export function ScanList() {
                     )}
                   </span>
                 </span>
-                <span className={['h-2 w-2 shrink-0 rounded-full', active ? 'bg-white' : dup && !dup.inUse ? 'bg-warn-ink' : DOT[s.status]].join(' ')} aria-hidden />
+                <span className={['h-2 w-2 shrink-0 rounded-full', dotColor(s.status, active, dup)].join(' ')} aria-hidden />
               </button>
               <button
                 type="button"
