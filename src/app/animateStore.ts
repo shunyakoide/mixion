@@ -63,6 +63,27 @@ export function videoFileName(settings: ProjectSettings, size: SizeChoice, kind:
   return `${fileBaseName(settings, size === 'source' ? undefined : `${size}p`)}.${kind}`
 }
 
+/**
+ * Where each of frames 1..n comes from: its scan, else the original's frame,
+ * else the frame before it held. Only a missing first frame has nothing to hold, so it is blank.
+ */
+export function pickSources(n: number, cut: CutFrames, originalFrames: ReadonlyMap<number, Blob>): FrameSource[] {
+  const sources: FrameSource[] = []
+  for (let f = 1; f <= n; f++) sources.push(cut.has(f) ? 'scan' : originalFrames.has(f) ? 'original' : f > 1 ? 'hold' : 'blank')
+  return sources
+}
+
+/** A white JPEG frame, for a first frame that has neither a scan nor an original frame. */
+async function blankFrame(dims: Dims): Promise<Blob> {
+  const c = new OffscreenCanvas(dims.width, dims.height)
+  const ctx = c.getContext('2d')
+  if (ctx) {
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, c.width, c.height)
+  }
+  return c.convertToBlob({ type: 'image/jpeg', quality: 0.8 })
+}
+
 interface AnimateState {
   /** Optional source video: audio and fallback frames. Kept even when this browser cannot decode its video, for the audio. */
   original: { file: File; info: VideoInfo } | null
@@ -187,38 +208,14 @@ export const useAnimateStore = create<AnimateState>((set, get) => ({
       }
     }
 
+    const sources = pickSources(n, cut, original ? originalFrames : new Map())
     const frames: Blob[] = []
-    const sources: FrameSource[] = []
-    let blank: Blob | null = null
-    for (let f = 1; f <= n; f++) {
-      const out = cut.get(f)
-      if (out) {
-        frames.push(out.blob)
-        sources.push('scan')
-        continue
-      }
-      const orig = original ? originalFrames.get(f) : undefined
-      if (orig) {
-        frames.push(orig)
-        sources.push('original')
-        continue
-      }
-      if (frames.length > 0) {
-        frames.push(frames[frames.length - 1])
-        sources.push('hold')
-        continue
-      }
-      if (!blank) {
-        const c = new OffscreenCanvas(settings.dims.width, settings.dims.height)
-        const ctx = c.getContext('2d')
-        if (ctx) {
-          ctx.fillStyle = '#fff'
-          ctx.fillRect(0, 0, c.width, c.height)
-        }
-        blank = await c.convertToBlob({ type: 'image/jpeg', quality: 0.8 })
-      }
-      frames.push(blank)
-      sources.push('blank')
+    for (const [i, source] of sources.entries()) {
+      const f = i + 1
+      if (source === 'scan') frames.push(cut.get(f)!.blob)
+      else if (source === 'original') frames.push(originalFrames.get(f)!)
+      else if (source === 'hold') frames.push(frames[i - 1])
+      else frames.push(await blankFrame(settings.dims))
     }
     return { frames, sources, from: cut }
   },
