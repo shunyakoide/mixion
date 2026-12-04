@@ -99,6 +99,7 @@ export const ja: Dict = {
   },
   app: {
     cannotDecode: (codec) => `このブラウザでは ${codec ?? '不明な'} コーデックの動画をデコードできません`,
+    chunkLoadFailed: '読み込みに失敗しました。ページを読み込み直してください。',
     extractingFrames: 'コマを取り出し中',
     buildingPdf: 'PDF を作成中',
     renderingPages: 'ページを描画中',

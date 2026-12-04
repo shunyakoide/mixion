@@ -101,6 +101,7 @@ export const en = {
   },
   app: {
     cannotDecode: (codec: string | null) => `This browser cannot decode ${codec ?? 'this'} video`,
+    chunkLoadFailed: 'Part of the app failed to load. Please reload the page.',
     extractingFrames: 'Extracting frames',
     buildingPdf: 'Building the PDF',
     renderingPages: 'Rendering the pages',

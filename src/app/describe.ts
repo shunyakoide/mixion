@@ -27,6 +27,8 @@ export function describeProblem(p: Problem, dict: Dict = t()): string {
       return dict.demo.sampleLoadFailed(p.status)
     case 'loadVideoFirst':
       return dict.demo.loadVideoFirst
+    case 'chunkLoadFailed':
+      return dict.app.chunkLoadFailed
     default:
       return describeMediaError(p, dict)
   }
