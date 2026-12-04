@@ -65,7 +65,7 @@ export function PrintStep() {
   }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-10">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-10">
       <div className="flex flex-col gap-8 lg:sticky lg:top-[84px] lg:gap-9">
         <div>
           <h1 className="text-[32px] font-semibold leading-9 tracking-[-0.03em]">{t.print.loadedTitle}</h1>

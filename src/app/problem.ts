@@ -13,6 +13,7 @@ export type Problem =
   | { code: 'badCorners'; cause: Problem }
   | { code: 'sampleLoadFailed'; status: number }
   | { code: 'loadVideoFirst' }
+  | { code: 'chunkLoadFailed' }
   | { code: 'message'; message: string }
 
 /** Thrown by app code that fails with a `Problem` of its own, so the catch keeps the code. */
@@ -26,9 +27,13 @@ export class ProblemError extends Error {
   }
 }
 
+/** How Chrome, Firefox, Safari, Vite's preloader and the warp pool word code that could not be fetched (a tab older than the last deploy, or offline). */
+const CHUNK_LOAD_FAILED = /dynamically imported module|Importing a module script failed|Unable to preload CSS|^warp worker failed$/
+
 /** The `Problem` for something thrown. */
 export function problemOf(e: unknown): Problem {
   if (e instanceof ProblemError) return e.problem
   if (e instanceof MediaError) return e.info
+  if (e instanceof Error && CHUNK_LOAD_FAILED.test(e.message)) return { code: 'chunkLoadFailed' }
   return { code: 'message', message: e instanceof Error ? e.message : String(e) }
 }

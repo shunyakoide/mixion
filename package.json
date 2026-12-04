@@ -14,7 +14,10 @@
   },
   "type": "module",
   "scripts": {
+    "fonts": "node scripts/subset-ja-font.mjs",
+    "predev": "npm run fonts",
     "dev": "vite",
+    "prebuild": "npm run fonts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
@@ -37,6 +40,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@expo-google-fonts/noto-sans-jp": "^0.4.4",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -48,6 +52,7 @@
     "happy-dom": "^21.0.4",
     "jpeg-js": "^0.4.4",
     "oxlint": "^1.79.0",
+    "subset-font": "^2.10.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vite": "^8.2.2",

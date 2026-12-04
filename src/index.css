@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Instrument Sans Variable", "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Noto Sans JP", monospace;
+  --font-sans: "Instrument Sans Variable", "Hiragino Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
   --font-logo: "Space Grotesk", "Instrument Sans Variable", system-ui, sans-serif;
   --color-paper: #ffffff;
   --color-surface: #f5f5f3;
@@ -23,6 +23,36 @@
 
 :root {
   color-scheme: light;
+}
+
+@font-face {
+  font-family: "Noto Sans JP";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/ja/noto-sans-jp-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans JP";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/ja/noto-sans-jp-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans JP";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/ja/noto-sans-jp-700.woff2") format("woff2");
+}
+
+/* Only Japanese pages name Noto, so English pages never download it (their 日本語 toggle uses the system font). */
+html:lang(ja) {
+  --font-sans: "Instrument Sans Variable", "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans JP", monospace;
 }
 
 html {

@@ -68,6 +68,17 @@ describe('problemOf and describeProblem', () => {
     expect(problemOf(new Error('canvas context unavailable'))).toEqual({ code: 'message', message: 'canvas context unavailable' })
     expect(problemOf('boom')).toEqual({ code: 'message', message: 'boom' })
   })
+  it('recognises a code chunk that could not be fetched, in each browser\'s wording', () => {
+    for (const message of [
+      'Failed to fetch dynamically imported module: https://example.com/assets/decode-x.js',
+      'error loading dynamically imported module: https://example.com/assets/decode-x.js',
+      'Importing a module script failed.',
+      'Unable to preload CSS for https://example.com/assets/x.css',
+      'warp worker failed',
+    ]) {
+      expect(problemOf(new TypeError(message))).toEqual({ code: 'chunkLoadFailed' })
+    }
+  })
   it('words the same problem in the language asked for', () => {
     const problems: [Problem, (d: typeof en) => string][] = [
       [{ code: 'cannotDecode', codec: 'av01' }, (d) => d.app.cannotDecode('av01')],
@@ -75,6 +86,7 @@ describe('problemOf and describeProblem', () => {
       [{ code: 'badCorners', cause: { code: 'noFrames' } }, (d) => d.scan.errBadCorners(d.errors.noFrames)],
       [{ code: 'sampleLoadFailed', status: 404 }, (d) => d.demo.sampleLoadFailed(404)],
       [{ code: 'loadVideoFirst' }, (d) => d.demo.loadVideoFirst],
+      [{ code: 'chunkLoadFailed' }, (d) => d.app.chunkLoadFailed],
       [{ code: 'frameFailed', at: 1.5 }, (d) => d.errors.frameFailed(1.5)],
     ]
     for (const [p, words] of problems) {
