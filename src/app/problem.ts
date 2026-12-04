@@ -27,8 +27,8 @@ export class ProblemError extends Error {
   }
 }
 
-/** How Chrome, Firefox, Safari and Vite's preloader word a code chunk that could not be fetched (a tab older than the last deploy, or offline). */
-const CHUNK_LOAD_FAILED = /dynamically imported module|Importing a module script failed|Unable to preload CSS/
+/** How Chrome, Firefox, Safari, Vite's preloader and the warp pool word code that could not be fetched (a tab older than the last deploy, or offline). */
+const CHUNK_LOAD_FAILED = /dynamically imported module|Importing a module script failed|Unable to preload CSS|^warp worker failed$/
 
 /** The `Problem` for something thrown. */
 export function problemOf(e: unknown): Problem {

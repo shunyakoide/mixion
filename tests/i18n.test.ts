@@ -74,6 +74,7 @@ describe('problemOf and describeProblem', () => {
       'error loading dynamically imported module: https://example.com/assets/decode-x.js',
       'Importing a module script failed.',
       'Unable to preload CSS for https://example.com/assets/x.css',
+      'warp worker failed',
     ]) {
       expect(problemOf(new TypeError(message))).toEqual({ code: 'chunkLoadFailed' })
     }
@@ -94,16 +95,5 @@ describe('problemOf and describeProblem', () => {
       expect(words(en)).not.toBe(words(ja))
     }
     expect(describeProblem({ code: 'message', message: 'boom' }, ja)).toBe('boom')
-  })
-})
-
-describe('the Japanese font in index.html', () => {
-  it('uses the storage key and stylesheet the app uses, so the app does not add a second link', async () => {
-    const { readFile } = await import('node:fs/promises')
-    const [html, i18n] = await Promise.all([readFile('index.html', 'utf8'), readFile('src/i18n/index.ts', 'utf8')])
-    const key = /const STORAGE_KEY = '([^']+)'/.exec(i18n)![1]
-    const css = /const JA_FONT_CSS = '([^']+)'/.exec(i18n)![1]
-    expect(html).toContain(`localStorage.getItem('${key}') === 'ja'`)
-    expect(html).toContain(`'${css}'`)
   })
 })

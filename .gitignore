@@ -26,3 +26,4 @@ dist-ssr
 
 # local outputs (print tests, exports)
 out
+src/fonts/ja
