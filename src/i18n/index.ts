@@ -27,8 +27,18 @@ function initialLocale(): Locale {
   return 'en'
 }
 
+/** Japanese glyphs are many megabytes, so Google Fonts serves them sliced; fetched only once Japanese is shown, never blocking the first paint. */
+const JA_FONT_CSS = 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap'
+
 function applyToDocument(locale: Locale) {
-  if (typeof document !== 'undefined') document.documentElement.lang = locale
+  if (typeof document === 'undefined') return
+  document.documentElement.lang = locale
+  if (locale === 'ja' && !document.querySelector(`link[href="${JA_FONT_CSS}"]`)) {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = JA_FONT_CSS
+    document.head.append(link)
+  }
 }
 
 interface LocaleState {

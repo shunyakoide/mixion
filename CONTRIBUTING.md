@@ -56,7 +56,7 @@ tests/         vitest, flat, one file per source module or scenario; fixtures/ h
 |---|---|---|
 | Build | Vite 8, TypeScript 6, Node 24 | dev server, type check, production build |
 | UI | React 19, Tailwind CSS v4, Radix Primitives | the screens; design tokens live in `@theme` in `src/index.css`; switches, chip groups, the confirm dialog, tooltips and progress bars come from Radix |
-| Type | Instrument Sans, Noto Sans JP, JetBrains Mono, Space Grotesk (Google Fonts) | text, Japanese, numbers/IDs/file names, the wordmark |
+| Type | Instrument Sans, JetBrains Mono, Space Grotesk (bundled from Fontsource; Instrument Sans is preloaded); Noto Sans JP (Google Fonts, fetched only while Japanese is shown) | text, Japanese, numbers/IDs/file names, the wordmark |
 | State | zustand | stores for Print, Scan, Animate, export options, the sample run and the locale; only the export options and the locale are persisted (localStorage) |
 | Video | WebCodecs via mediabunny | in-browser decoding (frame extraction) and MP4 encoding (H.264 + original audio) |
 | GIF | gifenc | GIF export |

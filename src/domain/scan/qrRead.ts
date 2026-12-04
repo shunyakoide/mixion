@@ -5,7 +5,8 @@
  * which passes to try, so a change to the passes is tested here.
  */
 import jsQR from 'jsqr'
-import { decodeQrPayload, type QrPayload } from '../settings'
+import type { QrPayload } from '../settings'
+import { decodeQrPayload } from '../qrPayload'
 import type { QrCornersPx } from './detectMarkers'
 import { downscaleRgba, thinBlack, type RgbaImage } from './rgba'
 
