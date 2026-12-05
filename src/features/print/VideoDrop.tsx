@@ -75,9 +75,7 @@ export function VideoDrop() {
         ]
       : []
     return (
-      <div
-          className={['flex items-center gap-3.5 rounded-2xl bg-surface p-3 transition-shadow', dragging ? 'shadow-[inset_0_0_0_2px_#0e0e0e]' : ''].join(' ')}
-      >
+      <div className={['flex items-center gap-3.5 rounded-2xl bg-surface p-3 transition-shadow', dragging ? 'shadow-[inset_0_0_0_2px_#0e0e0e]' : ''].join(' ')}>
         <Thumb file={file} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold" title={file.name}>
