@@ -4,7 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAnimateStore } from '../src/app/animateStore'
+import { useAppStore } from '../src/app/store'
 import { OriginalDrop } from '../src/features/animate/OriginalDrop'
+import { VideoDrop } from '../src/features/print/VideoDrop'
 import { useFileDrop } from '../src/features/shared/useFileDrop'
 import { en } from '../src/i18n/en'
 
@@ -70,6 +72,32 @@ describe('OriginalDrop', () => {
     expect(input.value).toBe('')
     act(() => choose(input, [f]))
     expect(loadOriginal).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('VideoDrop', () => {
+  function open() {
+    const loadVideo = vi.fn(async () => {})
+    useAppStore.setState({ file: null, loadVideo })
+    const { container } = render(createElement(VideoDrop))
+    return { loadVideo, target: container.firstElementChild as HTMLElement }
+  }
+  const drop = (el: Element, f: File) => fireEvent.drop(el, { dataTransfer: { files: [f], types: ['Files'] } })
+
+  it('loads a video dropped on it once', () => {
+    const { loadVideo, target } = open()
+    const f = video('clip.mp4')
+    drop(target, f)
+    expect(loadVideo).toHaveBeenCalledTimes(1)
+    expect(loadVideo).toHaveBeenCalledWith(f)
+  })
+
+  it('loads a video dropped anywhere else on the page once', () => {
+    const { loadVideo } = open()
+    const f = video('clip.mp4')
+    drop(document.body, f)
+    expect(loadVideo).toHaveBeenCalledTimes(1)
+    expect(loadVideo).toHaveBeenCalledWith(f)
   })
 })
 
