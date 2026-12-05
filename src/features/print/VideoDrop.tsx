@@ -62,8 +62,8 @@ export function VideoDrop() {
   const t = useT()
   // Dropping a video anywhere on the page loads it, and replaces the current one if there is one.
   const dragging = usePageDrop(true, loadVideo)
-  // The outline follows `dragging` from the page-wide drop, not this target's own `over`.
-  const { dropProps, input, open } = useFileDrop({ accept: 'video/*,.mp4,.mov,.m4v,.webm', dropFilter: isVideoFile, onFiles: ([f]) => void loadVideo(f) })
+  // Drops here reach the page-wide handler, so this target only needs the picker.
+  const { input, open } = useFileDrop({ accept: 'video/*,.mp4,.mov,.m4v,.webm', onFiles: ([f]) => void loadVideo(f) })
 
   if (file) {
     const meta: string[] = info
@@ -76,8 +76,7 @@ export function VideoDrop() {
       : []
     return (
       <div
-        {...dropProps}
-        className={['flex items-center gap-3.5 rounded-2xl bg-surface p-3 transition-shadow', dragging ? 'shadow-[inset_0_0_0_2px_#0e0e0e]' : ''].join(' ')}
+          className={['flex items-center gap-3.5 rounded-2xl bg-surface p-3 transition-shadow', dragging ? 'shadow-[inset_0_0_0_2px_#0e0e0e]' : ''].join(' ')}
       >
         <Thumb file={file} />
         <div className="min-w-0 flex-1">
@@ -108,7 +107,6 @@ export function VideoDrop() {
 
   return (
     <div
-      {...dropProps}
       className={[
         'flex min-h-[300px] flex-col items-center justify-center rounded-3xl bg-surface px-6 py-12 text-center transition-shadow',
         dragging ? 'shadow-[inset_0_0_0_2px_#0e0e0e]' : '',
